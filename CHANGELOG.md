@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.12.0]
+
+### Added
+- Each course page now shows a small "Source: Codeyad" chip under the course title; the name is a link that opens the source website in a new tab. It is set per course with an optional `source: { name, url }` field in `videos.js` (courses without it show nothing). Python, Git and ChatGPT now point to https://codeyad.com/. No database change is needed.
+
 ## [3.11.0]
 
 ### Added

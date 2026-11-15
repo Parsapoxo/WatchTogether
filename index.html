@@ -93,6 +93,7 @@
           <div class="eps-heading">
             <h2 id="courseTitle"></h2>
             <p id="courseMeta"></p>
+            <div class="course-source" id="courseSource" hidden></div>
           </div>
         </div>
       </div>
@@ -155,6 +156,7 @@
     const courseLogoSlot = $("courseLogoSlot");
     const courseTitle = $("courseTitle");
     const courseMeta = $("courseMeta");
+    const courseSource = $("courseSource");
     const epsBackLabel = $("epsBackLabel");
     const epsTitle = $("epsTitle");
     const epsMeta = $("epsMeta");
@@ -517,6 +519,23 @@
       courseLogoSlot.append(logoTile(course, true));
       courseTitle.textContent = course.title;
       courseMeta.textContent = st.done + " of " + st.total + " episodes watched · " + course.sections.length + (course.sections.length === 1 ? " section" : " sections");
+
+      // optional "Source: <name>" line (the name is a link when the course has a url)
+      courseSource.innerHTML = "";
+      const src = course.source;
+      courseSource.hidden = !(src && src.name);
+      if (src && src.name) {
+        courseSource.append(el("span", "cs-label", "Source"));
+        if (src.url && /^https?:\/\//i.test(src.url)) {
+          const a = el("a", "cs-name", src.name);
+          a.href = src.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          courseSource.append(a);
+        } else {
+          courseSource.append(el("span", "cs-name", src.name));
+        }
+      }
 
       sectionsGrid.innerHTML = "";
       course.sections.forEach((section, i) => {

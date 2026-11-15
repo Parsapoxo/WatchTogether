@@ -1774,6 +1774,42 @@ a.room-brand:focus-visible {
   min-width: 0;
 }
 
+.course-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.8rem;
+}
+
+.course-source[hidden] {
+  display: none;
+}
+
+.course-source .cs-label {
+  color: var(--muted);
+}
+
+.course-source .cs-label::after {
+  content: ":";
+}
+
+.course-source .cs-name {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.course-source a.cs-name:hover,
+.course-source a.cs-name:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 #viewCourse .block-title {
   margin-top: 40px;
 }

@@ -22,6 +22,10 @@
 //                   lessons aren't ready yet: it appears with a "Coming soon" tag and
 //                   can't be opened. When you're ready, delete the `comingSoon` line
 //                   and fill in the sections.
+//   - Course source: optionally add `source: { name: "Codeyad", url: "https://..." }`
+//                   to a course. It shows as a small "Source: Codeyad" line under the
+//                   course title (the name is a link when `url` is given). Courses
+//                   without it show nothing.
 // =============================================================================
 
 const COURSES = [
@@ -29,6 +33,7 @@ const COURSES = [
     id: "python",
     title: "Python",
     logo: "assets/python.webp",
+    source: { name: "Codeyad", url: "https://codeyad.com/" },
     sections: [
       {
         id: "python-beginner",
@@ -584,6 +589,7 @@ const COURSES = [
     id: "git",
     title: "Git",
     logo: "assets/git.png",
+    source: { name: "Codeyad", url: "https://codeyad.com/" },
     sections: [
       {
         id: "git-overview",
@@ -679,6 +685,7 @@ const COURSES = [
     id: "chatgpt",
     title: "ChatGPT",
     logo: "assets/chatgpt.svg",
+    source: { name: "Codeyad", url: "https://codeyad.com/" },
     sections: [
       {
         id: "chatgpt-intro",
