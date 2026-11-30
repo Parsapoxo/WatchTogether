@@ -76,6 +76,17 @@
                   <button type="button" class="vplayer-reaction-btn" data-emoji="💀">💀</button>
                 </div>
 
+                <div class="vplayer-mark" id="markWrap">
+                  <button type="button" class="vplayer-btn" id="markBtn" title="Bookmarks (B)"></button>
+                  <div class="vplayer-mark-pop" id="markPop" hidden>
+                    <form class="mark-form" id="markForm">
+                      <input type="text" id="markInput" maxlength="120" placeholder="Note (optional)" autocomplete="off" />
+                      <button type="submit" class="mark-save">Save at <span id="markNow">0:00</span></button>
+                    </form>
+                    <div class="mark-list" id="markList"></div>
+                  </div>
+                </div>
+
                 <div class="vplayer-speed" id="speedWrap">
                   <button type="button" class="vplayer-speed-btn" id="speedBtn" title="Playback speed">1x</button>
                   <div class="vplayer-speed-menu" id="speedMenu" hidden></div>
@@ -83,6 +94,7 @@
 
                 <button class="vplayer-btn" id="muteBtn" title="Mute (M)"></button>
                 <input type="range" id="volumeRange" class="vplayer-volume" min="0" max="1" step="0.05" value="1" />
+                <button class="vplayer-btn" id="pipBtn" title="Picture-in-picture (P)"></button>
                 <button class="vplayer-btn" id="fullscreenBtn" title="Fullscreen (F)"></button>
               </div>
             </div>
@@ -119,6 +131,8 @@
       volume: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.2 8.3a5 5 0 010 7.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
       mute: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M15.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
       expand: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      bookmark: '<svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>',
+      pip: '<svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v6h-2V7H5v10h6v2H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M13 14h8a1 1 0 011 1v4a1 1 0 01-1 1h-8a1 1 0 01-1-1v-4a1 1 0 011-1z"/></svg>',
       shrink: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
 
@@ -159,12 +173,22 @@
     const fullscreenBtn = document.getElementById("fullscreenBtn");
     const speedBtn = document.getElementById("speedBtn");
     const speedMenu = document.getElementById("speedMenu");
+    const markWrap = document.getElementById("markWrap");
+    const markBtn = document.getElementById("markBtn");
+    const markPop = document.getElementById("markPop");
+    const markForm = document.getElementById("markForm");
+    const markInput = document.getElementById("markInput");
+    const markNow = document.getElementById("markNow");
+    const markList = document.getElementById("markList");
+    const pipBtn = document.getElementById("pipBtn");
 
     playPauseBtn.innerHTML = ICONS.play;
     prevBtn.innerHTML = ICONS.prev;
     nextBtn.innerHTML = ICONS.next;
     muteBtn.innerHTML = ICONS.volume;
     fullscreenBtn.innerHTML = ICONS.expand;
+    markBtn.innerHTML = ICONS.bookmark;
+    pipBtn.innerHTML = ICONS.pip;
 
     let sessionMaxFraction = 0;
     let progressReady = false;
@@ -345,6 +369,7 @@
       clearTimeout(idleTimer);
       if (!player.paused) {
         idleTimer = setTimeout(() => {
+          if (!markPop.hidden) return; // keep the controls while the bookmark panel is open
           vplayerControls.classList.add("idle");
           closeSpeedMenu();
         }, 2600);
@@ -357,7 +382,8 @@
     showControls();
 
     // ===================== keyboard shortcuts =====================
-    // Space = play/pause, Left/Right = back/forward 5 seconds, F = fullscreen, M = mute.
+    // Space = play/pause, Left/Right = back/forward 5 seconds, F = fullscreen, M = mute,
+    // P = picture-in-picture, B = bookmark this moment.
     // Ignored while typing in the chat box (or any text field) and with Ctrl/Alt/Cmd held.
     const SKIP_SECONDS = 5;
 
@@ -384,6 +410,8 @@
       else if (k === "ArrowRight") skipBy(SKIP_SECONDS);
       else if (k === "f" || k === "F") fullscreenBtn.click();
       else if (k === "m" || k === "M") muteBtn.click();
+      else if (k === "p" || k === "P") pipBtn.click();
+      else if (k === "b" || k === "B") openMarkPop();
       else return;
       e.preventDefault();
       showControls();
@@ -403,7 +431,8 @@
       nameEl.className = "video-msg-name";
       nameEl.textContent = name + ":";
       el.appendChild(nameEl);
-      el.appendChild(document.createTextNode(" " + (gifFromBody(body) ? "sent a GIF 🎞️" : body)));
+      const mk = markFromBody(body);
+      el.appendChild(document.createTextNode(" " + (gifFromBody(body) ? "sent a GIF 🎞️" : mk ? "🔖 " + formatDuration(mk.time) + (mk.note ? " – " + mk.note : "") : body)));
       videoMsgStack.appendChild(el);
       setTimeout(() => {
         el.classList.add("leaving");
@@ -430,6 +459,21 @@
       return /^(https:\/\/\S+|data:image\/(gif|webp);base64,[A-Za-z0-9+\/=]+)$/.test(u) ? u : null;
     }
 
+    // Bookmarks travel as a normal chat message too: "[mark]<seconds>|<note>"
+    const MARK_PREFIX = "[mark]";
+    function markFromBody(body) {
+      if (typeof body !== "string") return null;
+      const m = /^\[mark\](\d{1,6})\|([\s\S]*)$/.exec(body);
+      return m ? { time: parseInt(m[1], 10), note: m[2].trim() } : null;
+    }
+
+    function seekToMark(t) {
+      if (!isFinite(t)) return;
+      const max = isFinite(player.duration) ? player.duration : t;
+      player.currentTime = Math.max(0, Math.min(max, t));
+      showControls();
+    }
+
     function renderChatMessage(msg, isMine) {
       const wasAtBottom = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 40;
 
@@ -444,7 +488,23 @@
       const body = document.createElement("div");
       body.className = "chat-msg-body";
       const gifUrl = gifFromBody(msg.body);
-      if (gifUrl) {
+      const mark = markFromBody(msg.body);
+      if (mark) {
+        const jump = document.createElement("button");
+        jump.type = "button";
+        jump.className = "chat-mark-jump";
+        jump.title = "Jump to " + formatDuration(mark.time);
+        jump.textContent = "🔖 " + formatDuration(mark.time);
+        jump.addEventListener("click", () => seekToMark(mark.time));
+        body.classList.add("chat-msg-mark");
+        body.appendChild(jump);
+        if (mark.note) {
+          const note = document.createElement("span");
+          note.className = "chat-mark-note";
+          note.textContent = mark.note;
+          body.appendChild(note);
+        }
+      } else if (gifUrl) {
         const img = document.createElement("img");
         img.className = "chat-gif";
         img.alt = "GIF";
@@ -500,6 +560,7 @@
       const msg = { name: myName, body: text, created_at: new Date().toISOString() };
       renderChatMessage(msg, true);
       showVideoMessage(msg.name, msg.body);
+      trackBookmark(msg);
       channel.send({ type: "broadcast", event: "chat", payload: msg });
       sendChatMessage(video.id, myClientId, myName, text);
     }
@@ -544,6 +605,121 @@
         e.preventDefault();
         postChatBody(GIF_PREFIX + url);
       }
+    });
+
+    // ===================== bookmarks panel =====================
+    // Everyone's bookmarks for this episode, sorted by time. Click one to jump there.
+    const bookmarks = [];
+
+    function paintBookmarks() {
+      markList.textContent = "";
+      if (bookmarks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "mark-empty";
+        empty.textContent = "No bookmarks yet";
+        markList.appendChild(empty);
+        return;
+      }
+      bookmarks.forEach((b) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "mark-item";
+        const t = document.createElement("span");
+        t.className = "mark-item-time";
+        t.textContent = formatDuration(b.time);
+        const text = document.createElement("span");
+        text.className = "mark-item-text";
+        text.textContent = b.note || "Bookmark";
+        const who = document.createElement("span");
+        who.className = "mark-item-who";
+        who.textContent = b.name;
+        row.appendChild(t);
+        row.appendChild(text);
+        row.appendChild(who);
+        row.addEventListener("click", () => {
+          seekToMark(b.time);
+          closeMarkPop();
+        });
+        markList.appendChild(row);
+      });
+    }
+
+    function trackBookmark(msg) {
+      const mk = markFromBody(msg && msg.body);
+      if (!mk) return;
+      bookmarks.push({ time: mk.time, note: mk.note, name: msg.name });
+      bookmarks.sort((a, b) => a.time - b.time);
+      paintBookmarks();
+    }
+
+    function closeMarkPop() {
+      markPop.hidden = true;
+      markBtn.classList.remove("active");
+    }
+
+    function openMarkPop() {
+      markNow.textContent = formatDuration(player.currentTime);
+      markPop.hidden = false;
+      markBtn.classList.add("active");
+      showControls();
+      markInput.focus();
+    }
+
+    markBtn.addEventListener("click", () => {
+      if (markPop.hidden) openMarkPop();
+      else closeMarkPop();
+    });
+    document.addEventListener("click", (e) => {
+      if (!markWrap.contains(e.target)) closeMarkPop();
+    });
+    markInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeMarkPop();
+        markBtn.blur();
+      }
+    });
+    player.addEventListener("timeupdate", () => {
+      if (!markPop.hidden) markNow.textContent = formatDuration(player.currentTime);
+    });
+    markForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const note = markInput.value.replace(/\s+/g, " ").trim().slice(0, 120);
+      markInput.value = "";
+      postChatBody(MARK_PREFIX + Math.floor(player.currentTime) + "|" + note);
+      closeMarkPop();
+      showToast("Bookmark saved");
+    });
+
+    paintBookmarks();
+    fetchBookmarks(video.id).then((rows) => {
+      rows.forEach((row) => {
+        const mk = markFromBody(row.body);
+        if (mk) bookmarks.push({ time: mk.time, note: mk.note, name: row.name });
+      });
+      bookmarks.sort((a, b) => a.time - b.time);
+      paintBookmarks();
+    });
+
+    // ===================== picture-in-picture =====================
+    // Play/pause in the floating window is still shared with your friend (it is the same video).
+    if (!document.pictureInPictureEnabled || typeof player.requestPictureInPicture !== "function") {
+      pipBtn.hidden = true;
+    }
+    pipBtn.addEventListener("click", async () => {
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await player.requestPictureInPicture();
+      } catch (e) {
+        showToast("Picture-in-picture isn't available right now");
+      }
+    });
+    player.addEventListener("enterpictureinpicture", () => {
+      pipBtn.classList.add("active");
+      pipBtn.title = "Exit picture-in-picture (P)";
+    });
+    player.addEventListener("leavepictureinpicture", () => {
+      pipBtn.classList.remove("active");
+      pipBtn.title = "Picture-in-picture (P)";
     });
 
     // Previous/Next walk through the episodes of this course (across its sections),
@@ -653,6 +829,7 @@
       if (emptyEl) emptyEl.remove();
       renderChatMessage(msg.payload, false);
       showVideoMessage(msg.payload.name, msg.payload.body);
+      trackBookmark(msg.payload);
     });
 
     channel.on("broadcast", { event: "reaction" }, (msg) => {

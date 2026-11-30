@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "3.12.0";
+const APP_VERSION = "3.13.0";
 
 let _sbClient = null;
 
@@ -120,6 +120,29 @@ async function fetchChatHistory(videoId, limit) {
     return data || [];
   } catch (e) {
     console.error("Couldn't load chat history:", e);
+    return [];
+  }
+}
+
+// Bookmarks are chat messages whose body starts with "[mark]" (no extra table needed).
+// They are loaded separately so old ones show up even when they are far back in the chat.
+async function fetchBookmarks(videoId) {
+  const sb = initSupabase();
+  try {
+    const { data, error } = await withTimeout(
+      sb
+        .from("messages")
+        .select("sender_id, name, body, created_at")
+        .eq("video_id", videoId)
+        .like("body", "[mark]%")
+        .order("created_at", { ascending: true })
+        .limit(200),
+      SUPABASE_TIMEOUT_MS
+    );
+    if (error) throw error;
+    return data || [];
+  } catch (e) {
+    console.error("Couldn't load bookmarks:", e);
     return [];
   }
 }

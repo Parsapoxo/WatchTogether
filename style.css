@@ -2121,3 +2121,161 @@ a.room-brand:focus-visible {
   max-height: 200px;
   border-radius: 12px;
 }
+
+/* ---------- bookmarks + picture-in-picture (watch page) ---------- */
+
+.vplayer-btn[hidden] {
+  display: none;
+}
+
+.vplayer-btn.active {
+  color: var(--accent);
+}
+
+.vplayer-mark {
+  position: relative;
+}
+
+.vplayer-mark-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  width: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(16, 24, 43, 0.95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.vplayer-mark-pop[hidden] {
+  display: none;
+}
+
+.mark-form {
+  display: flex;
+  gap: 6px;
+}
+
+.mark-form input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.mark-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.mark-save {
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #1a1305;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mark-save:hover {
+  filter: brightness(1.08);
+}
+
+.mark-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.mark-empty {
+  padding: 6px 4px;
+  color: #93a0bd;
+  font-size: 0.8rem;
+}
+
+.mark-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #dfe4ee;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mark-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mark-item-time {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark-item-who {
+  color: #93a0bd;
+  font-size: 0.72rem;
+}
+
+/* a bookmark shown in the chat */
+.chat-msg-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.chat-mark-jump {
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: rgba(242, 165, 65, 0.12);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chat-mark-jump:hover {
+  background: rgba(242, 165, 65, 0.22);
+}
+
+.chat-mark-note {
+  overflow-wrap: anywhere;
+}

@@ -8,6 +8,12 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.13.0]
+
+### Added
+- **Bookmarks:** a new bookmark button in the player (or press **B**) opens a small panel where either of you can save the current moment with an optional note (e.g. "important part"). The panel lists every bookmark for the episode, sorted by time, with the name of who made it; click one to jump straight to that moment. Bookmarks also appear in the chat as a clickable time chip, and a short bubble shows over the video. They are stored as normal chat messages (body starts with `[mark]`), so no database change is needed. If Supabase can't be reached, a bookmark you add still shows in your own panel for this visit.
+- **Picture-in-picture:** a new button next to Fullscreen (or press **P**) pops the video out into a small floating window so you can keep watching while you code. Play/pause in that window is still shared with your friend. The button is hidden in browsers that don't support it.
+
 ## [3.12.0]
 
 ### Added
