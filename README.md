@@ -15,6 +15,7 @@ A site for you and a friend to watch a video at the same time — when one of yo
 - Keyboard shortcuts on the watch page: Space (play/pause), ← / → (5 seconds), F (fullscreen), M (mute), P (picture-in-picture), B (bookmark this moment).
 - Bookmarks: save any moment with an optional note and jump back to it later; both of you see each other's bookmarks for the episode. They are saved as chat messages starting with `[mark]` (no extra table needed).
 - Picture-in-picture: a button next to Fullscreen floats the video in a small window (browsers that support it).
+- Chat extras: "Ali is typing…" indicator, replies with a quoted message (hover a message → Reply), and times like `1:15` in a message are clickable and jump the video there. Replies are saved as chat messages starting with `[re]` (no extra table needed).
 - The player has a playback speed menu (0.75x–2x); the speed is shared, so you both stay in sync.
 - The video player is fully custom-built (no browser default controls), with Previous/Next, quick emoji reactions (👍 😂 ❤️ 😮 🔥 💡 💀), and a chat panel — messages also pop up briefly over the video itself. GIFs can be sent in the chat (press Win + . and pick a GIF, or paste a GIF / GIF link).
 

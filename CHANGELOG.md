@@ -8,6 +8,13 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.14.0]
+
+### Added
+- **Typing indicator:** while your friend is typing in the chat you see "Ali is typing…" with three small dots under the messages. It disappears when they send, clear the box or stop for a few seconds. It is a tiny realtime message (throttled to one every ~2.5 s); nothing is stored.
+- **Replies:** hover a chat message and click **Reply** (always visible on touch screens). The reply bar above the box shows what you are answering (Esc or ✕ cancels). The sent message shows the quoted text on top; click the quote to scroll to the original (a short highlight shows it). Replies are saved as normal chat messages that start with `[re]`, so no database change is needed; older clients just see that text.
+- **Clickable times in chat:** a time written in a message (like `1:15` or `1:02:30`) becomes a button that jumps the video to that moment (and your friend's video follows, as with any seek). Times longer than the video are left as plain text.
+
 ## [3.13.0]
 
 ### Added

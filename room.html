@@ -106,6 +106,11 @@
         <div class="chat-panel">
           <div class="chat-header">Chat</div>
           <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-typing" id="chatTyping" aria-live="polite"></div>
+          <div class="chat-reply-bar" id="chatReplyBar" hidden>
+            <span class="chat-reply-text" id="chatReplyText"></span>
+            <button type="button" class="chat-reply-cancel" id="chatReplyCancel" title="Cancel reply (Esc)" aria-label="Cancel reply">✕</button>
+          </div>
           <form class="chat-input-row" id="chatForm">
             <textarea id="chatInput" rows="1" placeholder="Type a message…" title="Enter to send, Shift+Enter for a new line" maxlength="2000"></textarea>
             <button type="submit" class="btn btn-primary chat-send-btn">Send</button>
@@ -181,6 +186,10 @@
     const markNow = document.getElementById("markNow");
     const markList = document.getElementById("markList");
     const pipBtn = document.getElementById("pipBtn");
+    const chatTyping = document.getElementById("chatTyping");
+    const chatReplyBar = document.getElementById("chatReplyBar");
+    const chatReplyText = document.getElementById("chatReplyText");
+    const chatReplyCancel = document.getElementById("chatReplyCancel");
 
     playPauseBtn.innerHTML = ICONS.play;
     prevBtn.innerHTML = ICONS.prev;
@@ -432,7 +441,7 @@
       nameEl.textContent = name + ":";
       el.appendChild(nameEl);
       const mk = markFromBody(body);
-      el.appendChild(document.createTextNode(" " + (gifFromBody(body) ? "sent a GIF 🎞️" : mk ? "🔖 " + formatDuration(mk.time) + (mk.note ? " – " + mk.note : "") : body)));
+      el.appendChild(document.createTextNode(" " + (gifFromBody(body) ? "sent a GIF 🎞️" : mk ? "🔖 " + formatDuration(mk.time) + (mk.note ? " – " + mk.note : "") : replyFromBody(body) ? "↩ " + replyFromBody(body).text : body)));
       videoMsgStack.appendChild(el);
       setTimeout(() => {
         el.classList.add("leaving");
@@ -484,6 +493,17 @@
       meta.className = "chat-msg-meta";
       const time = formatTime(msg.created_at);
       meta.textContent = msg.name + (time ? " · " + time : "");
+      wrap.dataset.name = msg.name;
+      wrap.dataset.preview = previewOfBody(msg.body);
+      const replyBtn = document.createElement("button");
+      replyBtn.type = "button";
+      replyBtn.className = "chat-reply-btn";
+      replyBtn.textContent = "Reply";
+      replyBtn.addEventListener("click", () => {
+        setReply({ name: msg.name, snippet: previewOfBody(msg.body) });
+        chatInput.focus();
+      });
+      meta.appendChild(replyBtn);
 
       const body = document.createElement("div");
       body.className = "chat-msg-body";
@@ -517,7 +537,21 @@
         body.classList.add("chat-msg-gif");
         body.appendChild(img);
       } else {
-        body.textContent = msg.body;
+        const rp = replyFromBody(msg.body);
+        if (rp) {
+          const quote = document.createElement("div");
+          quote.className = "chat-quote";
+          quote.title = "Show the original message";
+          const qn = document.createElement("strong");
+          qn.textContent = rp.name;
+          quote.appendChild(qn);
+          quote.appendChild(document.createTextNode(" " + rp.snippet));
+          quote.addEventListener("click", () => jumpToQuoted(wrap, rp));
+          body.appendChild(quote);
+          appendTextWithTimes(body, rp.text);
+        } else {
+          appendTextWithTimes(body, msg.body);
+        }
       }
 
       wrap.appendChild(meta);
@@ -541,6 +575,10 @@
     });
 
     chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && replyTo) {
+        setReply(null);
+        return;
+      }
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         chatForm.requestSubmit();
@@ -567,12 +605,127 @@
 
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = chatInput.value.trim();
+      let text = chatInput.value.trim();
       if (!text) return;
       chatInput.value = "";
       chatInput.style.height = "auto";
+      stopTyping();
+      if (replyTo) {
+        text = REPLY_PREFIX + replyTo.name.replace(/[|\n]/g, " ").slice(0, 40) + "|" + replyTo.snippet.replace(/\n/g, " ").slice(0, 100) + "\n" + text;
+        setReply(null);
+      }
       postChatBody(text);
     });
+
+    // ===================== replies, clickable times, "is typing" =====================
+    // A reply is a normal chat message: "[re]<name>|<quoted snippet>\n<text>" (no database change).
+    const REPLY_PREFIX = "[re]";
+    const REPLY_RE = /^\[re\]([^|\n]{1,40})\|([^\n]{0,100})\n([\s\S]*)$/;
+    function replyFromBody(body) {
+      if (typeof body !== "string") return null;
+      const m = REPLY_RE.exec(body);
+      return m ? { name: m[1], snippet: m[2], text: m[3] } : null;
+    }
+
+    // short one-line text used when quoting a message
+    function previewOfBody(body) {
+      if (gifFromBody(body)) return "🎞️ GIF";
+      const mk = markFromBody(body);
+      if (mk) return "🔖 " + formatDuration(mk.time) + (mk.note ? " " + mk.note : "");
+      const rp = replyFromBody(body);
+      return String(rp ? rp.text : body).replace(/\s+/g, " ").trim().slice(0, 80);
+    }
+
+    let replyTo = null;
+    function setReply(r) {
+      replyTo = r;
+      chatReplyBar.hidden = !r;
+      chatReplyText.textContent = r ? "Replying to " + r.name + ": " + r.snippet : "";
+    }
+    chatReplyCancel.addEventListener("click", () => {
+      setReply(null);
+      chatInput.focus();
+    });
+
+    // scroll to the message a reply quotes (the nearest earlier one with the same sender and text)
+    function jumpToQuoted(fromWrap, rp) {
+      let el = fromWrap.previousElementSibling;
+      while (el) {
+        if (el.dataset && el.dataset.name === rp.name && el.dataset.preview === rp.snippet) {
+          el.scrollIntoView({ block: "center" });
+          el.classList.add("flash");
+          setTimeout(() => el.classList.remove("flash"), 1400);
+          return;
+        }
+        el = el.previousElementSibling;
+      }
+      showToast("The original message is too far back");
+    }
+
+    // times like 1:15 or 1:02:30 in a message become buttons that jump to that moment
+    function appendTextWithTimes(el, text) {
+      const re = /(^|[^\d:])((?:(\d{1,2}):)?([0-5]?\d):([0-5]\d))(?![\d:])/g;
+      let last = 0;
+      let m;
+      while ((m = re.exec(text))) {
+        const secs = (m[3] ? parseInt(m[3], 10) : 0) * 3600 + parseInt(m[4], 10) * 60 + parseInt(m[5], 10);
+        if (isFinite(player.duration) && player.duration > 0 && secs > player.duration) continue;
+        const start = m.index + m[1].length;
+        if (start > last) el.appendChild(document.createTextNode(text.slice(last, start)));
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chat-time-chip";
+        chip.title = "Jump to " + m[2];
+        chip.textContent = m[2];
+        chip.addEventListener("click", () => seekToMark(secs));
+        el.appendChild(chip);
+        last = start + m[2].length;
+      }
+      if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+    }
+
+    // "Ali is typing…": a small broadcast while you type (throttled); it expires by itself
+    let typingSentOn = false;
+    let typingSentAt = 0;
+    function sendTyping(on) {
+      channel.send({ type: "broadcast", event: "typing", payload: { name: myName, typing: on } });
+    }
+    function stopTyping() {
+      if (typingSentOn) sendTyping(false);
+      typingSentOn = false;
+    }
+    chatInput.addEventListener("input", () => {
+      if (chatInput.value.trim()) {
+        const now = Date.now();
+        if (!typingSentOn || now - typingSentAt > 2500) {
+          sendTyping(true);
+          typingSentOn = true;
+          typingSentAt = now;
+        }
+      } else {
+        stopTyping();
+      }
+    });
+    chatInput.addEventListener("blur", stopTyping);
+
+    const typingTimers = new Map(); // name -> timeout id
+    function paintTyping() {
+      const names = Array.from(typingTimers.keys());
+      chatTyping.textContent = "";
+      if (names.length === 0) return;
+      chatTyping.appendChild(document.createTextNode(names.join(" and ") + (names.length > 1 ? " are typing" : " is typing")));
+      const dots = document.createElement("span");
+      dots.className = "typing-dots";
+      dots.innerHTML = "<i></i><i></i><i></i>";
+      chatTyping.appendChild(dots);
+    }
+    function setTypingFrom(name, on) {
+      if (!name) return;
+      clearTimeout(typingTimers.get(name));
+      typingTimers.delete(name);
+      if (on) typingTimers.set(name, setTimeout(() => { typingTimers.delete(name); paintTyping(); }, 4500));
+      paintTyping();
+    }
 
     // Paste a GIF into the chat (e.g. from the Windows Win+. GIF picker) to send it
     chatInput.addEventListener("paste", (e) => {
@@ -830,6 +983,12 @@
       renderChatMessage(msg.payload, false);
       showVideoMessage(msg.payload.name, msg.payload.body);
       trackBookmark(msg.payload);
+      setTypingFrom(msg.payload.name, false);
+    });
+
+    channel.on("broadcast", { event: "typing" }, (msg) => {
+      const p = msg.payload || {};
+      setTypingFrom(p.name, !!p.typing);
     });
 
     channel.on("broadcast", { event: "reaction" }, (msg) => {
