@@ -2980,3 +2980,117 @@ dialog.wn.open .wn-panel {
     width: 80px;
   }
 }
+
+/* ===== chat: edit / delete, message reactions, sound button (v3.16.0) ===== */
+.chat-msg {
+  position: relative;
+}
+
+.chat-actions {
+  white-space: nowrap;
+}
+
+.chat-react-btn {
+  filter: grayscale(0.4);
+}
+
+.chat-sound-btn {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.chat-sound-btn:hover,
+.chat-sound-btn:focus-visible {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chat-react-pop {
+  position: absolute;
+  top: 100%;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7);
+}
+
+.chat-msg.me .chat-react-pop {
+  right: 0;
+}
+
+.chat-react-pop button {
+  padding: 2px 5px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.chat-react-pop button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.chat-reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.chat-reacts[hidden] {
+  display: none;
+}
+
+.chat-msg.me .chat-reacts {
+  justify-content: flex-end;
+}
+
+.chat-react-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.chat-react-chip.mine {
+  border-color: var(--accent);
+  background: rgba(242, 165, 65, 0.14);
+}
+
+.chat-msg-deleted {
+  color: var(--muted);
+  font-style: italic;
+  background: transparent !important;
+  border-style: dashed !important;
+}
+
+.chat-edited {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.chat-reply-bar.editing {
+  background: rgba(95, 179, 163, 0.1);
+}
+
+.chat-reply-bar.editing .chat-reply-text {
+  border-left-color: var(--friend);
+}

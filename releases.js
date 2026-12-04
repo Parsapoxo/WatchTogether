@@ -24,6 +24,16 @@
 
 const RELEASES = [
   {
+    version: "3.16.0",
+    date: "2026-12-04T10:00:00Z",
+    title: "Better chat",
+    items: [
+      { type: "new", text: "Edit or delete your own messages: hover a message and use Edit or Delete." },
+      { type: "new", text: "React to any message with an emoji (hover it and press the smiley); click a reaction to add or remove yours." },
+      { type: "new", text: "When this tab is in the background, new messages show a count in the tab title and play a soft sound. The bell in the chat header turns the sound off." }
+    ]
+  },
+  {
     version: "3.15.0",
     date: "2026-12-04T07:16:00Z",
     title: "What's new, right here",

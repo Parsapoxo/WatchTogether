@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "3.15.0";
+const APP_VERSION = "3.16.0";
 
 let _sbClient = null;
 
@@ -147,15 +147,18 @@ async function fetchBookmarks(videoId) {
   }
 }
 
-async function sendChatMessage(videoId, senderId, name, body) {
+async function sendChatMessage(videoId, senderId, name, body, createdAt) {
   const sb = initSupabase();
   try {
-    const { error } = await sb.from("messages").insert({
+    const row = {
       video_id: videoId,
       sender_id: senderId,
       name: name,
       body: body
-    });
+    };
+    // the sender's own timestamp is kept so edits, deletes and reactions can point at this exact message
+    if (createdAt) row.created_at = createdAt;
+    const { error } = await sb.from("messages").insert(row);
     if (error) throw error;
   } catch (e) {
     console.error("Couldn't send chat message:", e);

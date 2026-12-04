@@ -104,7 +104,7 @@
 
       <aside class="room-side">
         <div class="chat-panel">
-          <div class="chat-header">Chat</div>
+          <div class="chat-header"><span>Chat</span><button type="button" class="chat-sound-btn" id="chatSoundBtn" title="Sound for new messages when this tab is in the background" aria-label="Toggle message sound">🔔</button></div>
           <div class="chat-messages" id="chatMessages"></div>
           <div class="chat-typing" id="chatTyping" aria-live="polite"></div>
           <div class="chat-reply-bar" id="chatReplyBar" hidden>
@@ -190,6 +190,7 @@
     const chatReplyBar = document.getElementById("chatReplyBar");
     const chatReplyText = document.getElementById("chatReplyText");
     const chatReplyCancel = document.getElementById("chatReplyCancel");
+    const chatSoundBtn = document.getElementById("chatSoundBtn");
 
     playPauseBtn.innerHTML = ICONS.play;
     prevBtn.innerHTML = ICONS.prev;
@@ -483,32 +484,48 @@
       showControls();
     }
 
-    function renderChatMessage(msg, isMine) {
-      const wasAtBottom = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 40;
+    // ===================== chat messages: edit, delete, reactions =====================
+    // Edits, deletes and reactions are normal chat messages too (no database change):
+    //   "[edit]<key>\n<new text>"   "[del]<key>"   "[react]<key>|<emoji>" (empty emoji = remove)
+    // <key> is "<sender id>@<time in ms>" of the message they point at. Only the sender of a
+    // message can edit or delete it; everybody can react.
+    const REACT_EMOJIS = ["👍", "❤️", "😂", "😮", "🔥", "💡"];
+    const msgEntries = new Map(); // key -> entry
+    let lastCreatedMs = 0;
 
-      const wrap = document.createElement("div");
-      wrap.className = "chat-msg" + (isMine ? " me" : "");
+    function ctrlFromBody(body) {
+      if (typeof body !== "string" || body.charAt(0) !== "[") return null;
+      let m = /^\[edit\]([\w-]+@\d+)\n([\s\S]+)$/.exec(body);
+      if (m) return { type: "edit", key: m[1], text: m[2] };
+      m = /^\[del\]([\w-]+@\d+)$/.exec(body);
+      if (m) return { type: "del", key: m[1] };
+      m = /^\[react\]([\w-]+@\d+)\|([^\n]{0,8})$/.exec(body);
+      if (m && (m[2] === "" || REACT_EMOJIS.indexOf(m[2]) !== -1)) return { type: "react", key: m[1], emoji: m[2] };
+      return null;
+    }
 
-      const meta = document.createElement("div");
-      meta.className = "chat-msg-meta";
-      const time = formatTime(msg.created_at);
-      meta.textContent = msg.name + (time ? " · " + time : "");
-      wrap.dataset.name = msg.name;
-      wrap.dataset.preview = previewOfBody(msg.body);
-      const replyBtn = document.createElement("button");
-      replyBtn.type = "button";
-      replyBtn.className = "chat-reply-btn";
-      replyBtn.textContent = "Reply";
-      replyBtn.addEventListener("click", () => {
-        setReply({ name: msg.name, snippet: previewOfBody(msg.body) });
-        chatInput.focus();
-      });
-      meta.appendChild(replyBtn);
+    function keyOf(msg) {
+      const t = Date.parse(msg.created_at);
+      return msg.sender_id && isFinite(t) ? msg.sender_id + "@" + t : null;
+    }
 
-      const body = document.createElement("div");
+    function atBottom() {
+      return chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 40;
+    }
+
+    // (re)builds the text of one message from its current body
+    function fillBody(entry) {
+      const body = entry.bodyEl;
+      const stick = atBottom();
+      body.textContent = "";
       body.className = "chat-msg-body";
-      const gifUrl = gifFromBody(msg.body);
-      const mark = markFromBody(msg.body);
+      if (entry.deleted) {
+        body.classList.add("chat-msg-deleted");
+        body.textContent = "This message was deleted";
+        return;
+      }
+      const gifUrl = gifFromBody(entry.body);
+      const mark = markFromBody(entry.body);
       if (mark) {
         const jump = document.createElement("button");
         jump.type = "button";
@@ -532,12 +549,12 @@
         img.referrerPolicy = "no-referrer";
         img.src = gifUrl;
         img.addEventListener("load", () => {
-          if (wasAtBottom) chatMessages.scrollTop = chatMessages.scrollHeight;
+          if (stick) chatMessages.scrollTop = chatMessages.scrollHeight;
         });
         body.classList.add("chat-msg-gif");
         body.appendChild(img);
       } else {
-        const rp = replyFromBody(msg.body);
+        const rp = replyFromBody(entry.body);
         if (rp) {
           const quote = document.createElement("div");
           quote.className = "chat-quote";
@@ -546,23 +563,267 @@
           qn.textContent = rp.name;
           quote.appendChild(qn);
           quote.appendChild(document.createTextNode(" " + rp.snippet));
-          quote.addEventListener("click", () => jumpToQuoted(wrap, rp));
+          quote.addEventListener("click", () => jumpToQuoted(entry.wrap, rp));
           body.appendChild(quote);
           appendTextWithTimes(body, rp.text);
         } else {
-          appendTextWithTimes(body, msg.body);
+          appendTextWithTimes(body, entry.body);
+        }
+        if (entry.edited) {
+          const tag = document.createElement("span");
+          tag.className = "chat-edited";
+          tag.textContent = " (edited)";
+          body.appendChild(tag);
         }
       }
+    }
+
+    function paintReacts(entry) {
+      const box = entry.reactsEl;
+      box.textContent = "";
+      const counts = new Map();
+      entry.reacts.forEach((emoji) => counts.set(emoji, (counts.get(emoji) || 0) + 1));
+      counts.forEach((n, emoji) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chat-react-chip" + (entry.reacts.get(myClientId) === emoji ? " mine" : "");
+        chip.textContent = emoji + (n > 1 ? " " + n : "");
+        chip.addEventListener("click", () => sendReact(entry, emoji));
+        box.appendChild(chip);
+      });
+      box.hidden = counts.size === 0;
+    }
+
+    function sendReact(entry, emoji) {
+      if (!entry.key || entry.deleted) return;
+      postChatBody("[react]" + entry.key + "|" + (entry.reacts.get(myClientId) === emoji ? "" : emoji));
+    }
+
+    let reactPop = null;
+    function closeReactPop() {
+      if (reactPop) reactPop.remove();
+      reactPop = null;
+    }
+    document.addEventListener("click", (ev) => {
+      if (reactPop && !reactPop.contains(ev.target) && !ev.target.closest(".chat-react-btn")) closeReactPop();
+    });
+    function toggleReactPop(entry) {
+      const same = reactPop && reactPop.parentNode === entry.wrap;
+      closeReactPop();
+      if (same) return;
+      const pop = document.createElement("div");
+      pop.className = "chat-react-pop";
+      REACT_EMOJIS.forEach((emoji) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = emoji;
+        b.addEventListener("click", () => {
+          sendReact(entry, emoji);
+          closeReactPop();
+        });
+        pop.appendChild(b);
+      });
+      entry.wrap.appendChild(pop);
+      reactPop = pop;
+      pop.scrollIntoView({ block: "nearest" });
+    }
+
+    function renderChatMessage(msg, isMine) {
+      const wasAtBottom = atBottom();
+
+      const wrap = document.createElement("div");
+      wrap.className = "chat-msg" + (isMine ? " me" : "");
+
+      const entry = {
+        key: keyOf(msg),
+        sender: msg.sender_id || null,
+        wrap: wrap,
+        body: msg.body,
+        bodyEl: document.createElement("div"),
+        reactsEl: document.createElement("div"),
+        reacts: new Map(),
+        edited: false,
+        deleted: false
+      };
+      if (entry.key) msgEntries.set(entry.key, entry);
+      entry.bodyEl.className = "chat-msg-body";
+      entry.reactsEl.className = "chat-reacts";
+      entry.reactsEl.hidden = true;
+      entry.actionsEl = document.createElement("span");
+      entry.actionsEl.className = "chat-actions";
+
+      const meta = document.createElement("div");
+      meta.className = "chat-msg-meta";
+      const time = formatTime(msg.created_at);
+      meta.appendChild(document.createTextNode(msg.name + (time ? " · " + time : "")));
+      wrap.dataset.name = msg.name;
+      wrap.dataset.preview = previewOfBody(msg.body);
+
+      function addAction(label, cls, fn) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chat-reply-btn " + cls;
+        btn.textContent = label;
+        btn.addEventListener("click", () => fn(btn));
+        entry.actionsEl.appendChild(btn);
+        return btn;
+      }
+      addAction("Reply", "", () => {
+        setReply({ name: msg.name, snippet: previewOfBody(entry.body) });
+        chatInput.focus();
+      });
+      if (entry.key) {
+        addAction("😊", "chat-react-btn", () => toggleReactPop(entry)).title = "React";
+        if (isMine && entry.sender === myClientId && !markFromBody(msg.body)) {
+          if (!gifFromBody(msg.body)) addAction("Edit", "", () => startEdit(entry));
+          let armed = null;
+          addAction("Delete", "", (btn) => {
+            if (!armed) {
+              btn.textContent = "Sure?";
+              armed = setTimeout(() => { armed = null; btn.textContent = "Delete"; }, 3000);
+              return;
+            }
+            clearTimeout(armed);
+            armed = null;
+            postChatBody("[del]" + entry.key);
+          });
+        }
+      }
+      meta.appendChild(entry.actionsEl);
+      entry.metaEl = meta;
 
       wrap.appendChild(meta);
-      wrap.appendChild(body);
+      wrap.appendChild(entry.bodyEl);
+      wrap.appendChild(entry.reactsEl);
+      fillBody(entry);
       chatMessages.appendChild(wrap);
 
       if (wasAtBottom) chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
+    // applies an edit / delete / reaction that came from `senderId`
+    function applyControl(ctrl, senderId) {
+      const entry = msgEntries.get(ctrl.key);
+      if (!entry) return;
+      if (ctrl.type === "react") {
+        if (entry.deleted || !senderId) return;
+        if (ctrl.emoji) entry.reacts.set(senderId, ctrl.emoji);
+        else entry.reacts.delete(senderId);
+        paintReacts(entry);
+        return;
+      }
+      if (!senderId || entry.sender !== senderId || entry.deleted) return; // only the author
+      if (ctrl.type === "edit") {
+        if (ctrlFromBody(ctrl.text) || markFromBody(entry.body) || gifFromBody(entry.body)) return;
+        entry.body = ctrl.text;
+        entry.edited = true;
+        entry.wrap.dataset.preview = previewOfBody(ctrl.text);
+        fillBody(entry);
+      } else if (ctrl.type === "del") {
+        entry.deleted = true;
+        entry.reacts.clear();
+        paintReacts(entry);
+        entry.actionsEl.remove();
+        if (editing === entry) cancelEdit();
+        fillBody(entry);
+      }
+    }
+
+    // shows a message, or applies it when it is an edit / delete / reaction. true = shown as a message
+    function handleIncoming(msg, isMine) {
+      const ctrl = ctrlFromBody(msg.body);
+      if (ctrl) {
+        applyControl(ctrl, msg.sender_id);
+        return false;
+      }
+      const emptyEl = document.getElementById("chatEmpty");
+      if (emptyEl) emptyEl.remove();
+      renderChatMessage(msg, isMine);
+      return true;
+    }
+
+    // ===================== editing your own message =====================
+    let editing = null;
+    function startEdit(entry) {
+      setReply(null);
+      editing = entry;
+      chatReplyBar.hidden = false;
+      chatReplyBar.classList.add("editing");
+      chatReplyText.textContent = "Editing your message";
+      const rp = replyFromBody(entry.body);
+      chatInput.value = rp ? rp.text : entry.body;
+      chatInput.dispatchEvent(new Event("input"));
+      chatInput.focus();
+    }
+    function cancelEdit() {
+      if (!editing) return;
+      editing = null;
+      chatReplyBar.hidden = true;
+      chatReplyBar.classList.remove("editing");
+      chatInput.value = "";
+      chatInput.dispatchEvent(new Event("input"));
+    }
+
+    // ===================== unread count + sound when the tab is in the background =====================
+    let unread = 0;
+    let soundOn = true;
+    try { soundOn = localStorage.getItem("watchtogether_chat_sound") !== "off"; } catch (e) {}
+    function paintSoundBtn() {
+      chatSoundBtn.textContent = soundOn ? "🔔" : "🔕";
+      chatSoundBtn.setAttribute("aria-pressed", String(soundOn));
+    }
+    paintSoundBtn();
+    chatSoundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      try { localStorage.setItem("watchtogether_chat_sound", soundOn ? "on" : "off"); } catch (e) {}
+      paintSoundBtn();
+      if (soundOn) playPing();
+    });
+
+    let audioCtx = null;
+    function playPing() {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, t);
+        osc.frequency.exponentialRampToValueAtTime(660, t + 0.12);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.27);
+      } catch (e) {}
+    }
+
+    function notifyUnread() {
+      if (!document.hidden && document.hasFocus()) return;
+      unread++;
+      document.title = "(" + unread + ") " + document.title.replace(/^\(\d+\) /, "");
+      playPing();
+    }
+    function clearUnread() {
+      if (!unread) return;
+      unread = 0;
+      document.title = document.title.replace(/^\(\d+\) /, "");
+    }
+    window.addEventListener("focus", clearUnread);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) clearUnread();
+    });
+
     fetchChatHistory(video.id).then((rows) => {
-      if (rows.length === 0) {
+      let shown = 0;
+      rows.forEach((row) => {
+        if (handleIncoming(row, row.sender_id === myClientId)) shown++;
+      });
+      if (shown === 0) {
         const empty = document.createElement("div");
         empty.className = "chat-empty";
         empty.id = "chatEmpty";
@@ -570,11 +831,14 @@
         chatMessages.appendChild(empty);
         return;
       }
-      rows.forEach((row) => renderChatMessage(row, row.sender_id === myClientId));
       chatMessages.scrollTop = chatMessages.scrollHeight;
     });
 
     chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && editing) {
+        cancelEdit();
+        return;
+      }
       if (e.key === "Escape" && replyTo) {
         setReply(null);
         return;
@@ -592,15 +856,15 @@
     });
 
     function postChatBody(text) {
-      const emptyEl = document.getElementById("chatEmpty");
-      if (emptyEl) emptyEl.remove();
-
-      const msg = { name: myName, body: text, created_at: new Date().toISOString() };
-      renderChatMessage(msg, true);
-      showVideoMessage(msg.name, msg.body);
-      trackBookmark(msg);
+      // the time doubles as the message's id (see the edit / delete / reaction notes above), so it is unique per sender
+      lastCreatedMs = Math.max(Date.now(), lastCreatedMs + 1);
+      const msg = { sender_id: myClientId, name: myName, body: text, created_at: new Date(lastCreatedMs).toISOString() };
+      if (handleIncoming(msg, true)) {
+        showVideoMessage(msg.name, msg.body);
+        trackBookmark(msg);
+      }
       channel.send({ type: "broadcast", event: "chat", payload: msg });
-      sendChatMessage(video.id, myClientId, myName, text);
+      sendChatMessage(video.id, myClientId, myName, text, msg.created_at);
     }
 
     chatForm.addEventListener("submit", (e) => {
@@ -610,6 +874,16 @@
       chatInput.value = "";
       chatInput.style.height = "auto";
       stopTyping();
+      if (editing) {
+        const target = editing;
+        editing = null;
+        chatReplyBar.hidden = true;
+        chatReplyBar.classList.remove("editing");
+        const rp = replyFromBody(target.body);
+        const next = rp ? REPLY_PREFIX + rp.name + "|" + rp.snippet + "\n" + text : text;
+        if (next !== target.body) postChatBody("[edit]" + target.key + "\n" + next);
+        return;
+      }
       if (replyTo) {
         text = REPLY_PREFIX + replyTo.name.replace(/[|\n]/g, " ").slice(0, 40) + "|" + replyTo.snippet.replace(/\n/g, " ").slice(0, 100) + "\n" + text;
         setReply(null);
@@ -638,12 +912,14 @@
 
     let replyTo = null;
     function setReply(r) {
+      if (r && editing) cancelEdit();
       replyTo = r;
       chatReplyBar.hidden = !r;
       chatReplyText.textContent = r ? "Replying to " + r.name + ": " + r.snippet : "";
     }
     chatReplyCancel.addEventListener("click", () => {
-      setReply(null);
+      if (editing) cancelEdit();
+      else setReply(null);
       chatInput.focus();
     });
 
@@ -978,11 +1254,11 @@
     });
 
     channel.on("broadcast", { event: "chat" }, (msg) => {
-      const emptyEl = document.getElementById("chatEmpty");
-      if (emptyEl) emptyEl.remove();
-      renderChatMessage(msg.payload, false);
-      showVideoMessage(msg.payload.name, msg.payload.body);
-      trackBookmark(msg.payload);
+      if (handleIncoming(msg.payload, false)) {
+        showVideoMessage(msg.payload.name, msg.payload.body);
+        trackBookmark(msg.payload);
+        notifyUnread();
+      }
       setTypingFrom(msg.payload.name, false);
     });
 

@@ -8,6 +8,17 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.16.0]
+
+### Added
+- **Edit and delete your own messages:** hover one of your chat messages and press **Edit** (the text goes back into the box, Esc or ✕ cancels) or **Delete** (press twice to confirm). An edited message shows "(edited)"; a deleted one turns into a quiet "This message was deleted" for both of you. Only the author can edit or delete a message. GIFs can be deleted but not edited; bookmarks can't be edited or deleted here.
+- **Reactions on messages:** hover a message and press 😊 to pick 👍 ❤️ 😂 😮 🔥 💡. The reactions show as small chips under the message (yours is highlighted); click a chip to add or remove your own. One reaction per person per message.
+- **Unread count and sound:** while the tab is in the background, new messages from your friend put a count in the tab title (`(2) …`) and play a short soft sound. A 🔔 / 🔕 button in the chat header turns the sound off (remembered in this browser only, `localStorage` key `watchtogether_chat_sound`).
+- No database change: edits, deletes and reactions are saved as normal chat messages (`[edit]<key>\n<text>`, `[del]<key>`, `[react]<key>|<emoji>`), like replies and bookmarks. `<key>` is `<sender id>@<time in ms>`.
+
+### Changed
+- Chat messages are now stored with the sender's own timestamp (`created_at`) instead of the server's, and live messages carry `sender_id`, so every message has a stable key.
+
 ## [3.15.0]
 
 ### Added
