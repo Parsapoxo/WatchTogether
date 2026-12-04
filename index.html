@@ -27,11 +27,19 @@
       </div>
     </a>
 
-    <label class="name-pill" id="namePill">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-      <input id="nameInput" type="text" placeholder="Your name" maxlength="20" autocomplete="off" />
-      <span class="name-hint">Add your name to start</span>
-    </label>
+    <div class="header-tools">
+      <button class="wn-btn" id="whatsNewBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/></svg>
+        <span class="wn-btn-text">What&rsquo;s new</span>
+        <span class="wn-dot" aria-hidden="true"></span>
+      </button>
+
+      <label class="name-pill" id="namePill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <input id="nameInput" type="text" placeholder="Your name" maxlength="20" autocomplete="off" />
+        <span class="name-hint">Add your name to start</span>
+      </label>
+    </div>
   </header>
 
   <main class="home-wrap">
@@ -140,6 +148,8 @@
   <script src="supabase-config.js"></script>
   <script src="videos.js"></script>
   <script src="common.js"></script>
+  <script src="releases.js"></script>
+  <script src="whatsnew.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const nameInput = $("nameInput");

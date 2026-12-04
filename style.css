@@ -2437,3 +2437,546 @@ a.room-brand:focus-visible {
 .chat-time-chip:hover {
   background: rgba(242, 165, 65, 0.22);
 }
+
+/* ---------- What's new (home page button + panel) ---------- */
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wn-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.wn-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.wn-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.wn-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.wn-btn.has-new {
+  color: var(--accent);
+  border-color: rgba(242, 165, 65, 0.4);
+  background: var(--accent-soft);
+}
+
+.wn-dot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.wn-btn.has-new .wn-dot {
+  display: block;
+  animation: ringPulseMe 1.8s ease-out infinite;
+}
+
+html.wn-lock {
+  overflow: hidden;
+}
+
+dialog.wn {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
+}
+
+dialog.wn::backdrop {
+  background: rgba(8, 12, 24, 0.55);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+dialog.wn.open::backdrop {
+  opacity: 1;
+}
+
+.wn-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(440px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(420px 220px at 100% 0%, rgba(242, 165, 65, 0.1), transparent 70%),
+    rgba(25, 35, 61, 0.94);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(28px);
+  transition: transform 0.26s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.22s ease;
+}
+
+dialog.wn.open .wn-panel {
+  opacity: 1;
+  transform: none;
+}
+
+.wn-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 22px 14px;
+}
+
+.wn-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.wn-sub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.wn-grab {
+  display: none;
+}
+
+.wn-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.wn-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wn-close:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.wn-close:focus-visible,
+.wn-row:focus-visible,
+.wn-more:focus-visible,
+.wn-foot a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wn-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px 24px;
+}
+
+.wn-ver {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.wn-new {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1a1305;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wn-when {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* the latest release, always open */
+.wn-hero {
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(242, 165, 65, 0.28);
+  background:
+    radial-gradient(320px 160px at 100% 0%, rgba(242, 165, 65, 0.14), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+}
+
+.wn-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wn-hero-top .wn-when {
+  margin-left: auto;
+}
+
+.wn-hero-title {
+  margin: 10px 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.wn-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.wn-changes li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.wn-text {
+  color: var(--text);
+  opacity: 0.9;
+}
+
+.wn-tag {
+  flex-shrink: 0;
+  min-width: 66px;
+  padding: 1px 0;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wn-tag-new {
+  background: rgba(242, 165, 65, 0.15);
+  color: var(--accent);
+}
+
+.wn-tag-improved {
+  background: rgba(95, 179, 163, 0.15);
+  color: var(--friend);
+}
+
+.wn-tag-fixed {
+  background: rgba(147, 160, 189, 0.16);
+  color: var(--muted);
+}
+
+.wn-section {
+  margin: 26px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* timeline of older releases */
+.wn-timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 22px;
+}
+
+.wn-timeline::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 6px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(242, 165, 65, 0.5), var(--line) 40%);
+}
+
+.wn-month {
+  margin: 16px 0 2px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.wn-rel {
+  position: relative;
+}
+
+.wn-rel::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 19px;
+  width: 8px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1.5px solid var(--muted);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.wn-rel.wn-minor::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.wn-rel.wn-major::before {
+  left: -22px;
+  top: 17px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.wn-rel.is-new::before {
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.wn-rel.open::before {
+  background: var(--friend);
+  border-color: var(--friend);
+}
+
+.wn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.wn-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wn-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wn-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.wn-row-title {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.wn-row-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.wn-chev {
+  display: grid;
+  color: var(--muted);
+  transition: transform 0.25s ease;
+}
+
+.wn-chev svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wn-rel.open .wn-chev {
+  transform: rotate(180deg);
+}
+
+.wn-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.wn-rel.open .wn-collapse {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.wn-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wn-collapse-inner .wn-changes {
+  padding: 2px 0 4px;
+}
+
+.wn-date {
+  margin: 8px 0 8px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.wn-more {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.wn-more:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.wn-foot {
+  margin: 22px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.wn-foot a {
+  color: var(--accent);
+}
+
+/* phones: icon-only button, panel becomes a bottom sheet */
+@media (max-width: 640px) {
+  .header-tools {
+    gap: 8px;
+  }
+
+  .wn-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .wn-btn-text {
+    display: none;
+  }
+
+  .wn-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+
+  .wn-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: min(86%, 720px);
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    transform: translateY(40px);
+  }
+
+  .wn-head {
+    padding-top: 26px;
+    touch-action: none;
+  }
+
+  .wn-grab {
+    display: block;
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    margin-left: -19px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .wn-scroll {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* very narrow phones: make room for the What's new button next to the name field.
+   (The version is still shown inside the panel, and on the watch page.) */
+@media (max-width: 480px) {
+  .home-header .version-badge {
+    display: none;
+  }
+
+  .home-header .name-pill input {
+    width: 80px;
+  }
+}

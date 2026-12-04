@@ -17,6 +17,8 @@ const PRECACHE = [
   "style.css",
   "common.js",
   "videos.js",
+  "releases.js",
+  "whatsnew.js",
   "supabase-config.js",
   "manifest.webmanifest",
   "assets/favicon.svg",

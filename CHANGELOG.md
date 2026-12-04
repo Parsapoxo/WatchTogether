@@ -8,6 +8,19 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.15.0]
+
+### Added
+- **What's new panel (home page):** a new **What's new** button in the top bar (next to the name field) opens a side panel (a bottom sheet on phones) with the release history. The newest release is shown open as a highlight card with its changes labelled New / Improved / Fixed; older releases are a compact timeline grouped by month, each with a relative time ("4 days ago", the exact date on hover) that opens to show its changes. The timeline dot is bigger for major and minor releases than for fixes. Only the 10 newest are listed at first, with a "Show older versions" button.
+- **New-update dot:** a softly pulsing amber dot on the button shows when there is a release you haven't opened yet; the "New" tags inside the panel mark every release since the last one you saw. The last seen version is kept in this browser only (`localStorage`, key `watchtogether_seen_release`), so there is no database change.
+- **Easy to maintain:** the release notes live in a new file, `releases.js` (newest first, plain-language text; the way to add one is explained at the top of the file). The panel code is in `whatsnew.js`. A console warning appears if the newest entry in `releases.js` doesn't match `APP_VERSION`.
+- Accessible: it is a real modal dialog (Esc, click outside, focus is kept inside and returned to the button), the rows are buttons with `aria-expanded`, and animations are skipped when reduced motion is on. On phones the sheet can be dragged down to close.
+- Only releases with a known date are listed (2.6.0 and newer, dates taken from the repository's history); older versions stay in this file, and the panel links to it.
+
+### Changed
+- On very narrow screens (480 px and below) the small version label next to the name is hidden on the home page to make room for the new button (the version is shown at the top of the panel, and on the watch page).
+- `index.html` now loads `releases.js` and `whatsnew.js`, and `sw.js` caches them.
+
 ## [3.14.0]
 
 ### Added

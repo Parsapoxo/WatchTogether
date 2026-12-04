@@ -16,6 +16,7 @@ A site for you and a friend to watch a video at the same time — when one of yo
 - Bookmarks: save any moment with an optional note and jump back to it later; both of you see each other's bookmarks for the episode. They are saved as chat messages starting with `[mark]` (no extra table needed).
 - Picture-in-picture: a button next to Fullscreen floats the video in a small window (browsers that support it).
 - Chat extras: "Ali is typing…" indicator, replies with a quoted message (hover a message → Reply), and times like `1:15` in a message are clickable and jump the video there. Replies are saved as chat messages starting with `[re]` (no extra table needed).
+- "What's new": a button in the home page's top bar opens a panel with the release history (relative times, expandable releases, a dot for updates you haven't seen). The notes are written in plain language in `releases.js`; add one there each time you bump `APP_VERSION` (the way is explained at the top of that file). The panel code is `whatsnew.js`.
 - The player has a playback speed menu (0.75x–2x); the speed is shared, so you both stay in sync.
 - The video player is fully custom-built (no browser default controls), with Previous/Next, quick emoji reactions (👍 😂 ❤️ 😮 🔥 💡 💀), and a chat panel — messages also pop up briefly over the video itself. GIFs can be sent in the chat (press Win + . and pick a GIF, or paste a GIF / GIF link).
 
@@ -98,7 +99,7 @@ Everything the site can play is described in `videos.js`, and the comment at the
 
 ## Step 5: Upload to GitHub and turn on GitHub Pages
 
-1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `style.css`, `common.js`, `videos.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
+1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
 2. Go to the repository's settings → **Pages** → under Branch, pick `main` and `/root`, then Save.
 3. After a few minutes, your site will be live at something like `https://username.github.io/repo-name/`.
 
