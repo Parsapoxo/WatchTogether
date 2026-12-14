@@ -114,3 +114,7 @@ Everything the site can play is described in `videos.js`, and the comment at the
 ## Versioning
 
 This project follows **Semantic Versioning** (`MAJOR.MINOR.PATCH`). See `CHANGELOG.md` for what changed in each version, and the app version is shown next to the site name.
+
+## Christmas theme (branch `Christmas`)
+
+A temporary seasonal version of the site: `christmas.css`, `christmas.js`, `assets/christmas/`, and recoloured `style.css`. The version badge shows `+christmas`. To publish it, set GitHub Pages to deploy from `Christmas`; switch back to `main` afterwards.

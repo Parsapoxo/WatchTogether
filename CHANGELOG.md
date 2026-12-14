@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.16.0+christmas]
+
+### Changed
+- Temporary Christmas theme (branch `Christmas` only): pine/red/green palette, falling snow, string lights, a sleigh, tree-and-gift hero, tree favicon and app icons. No code version bump; the badge adds `+christmas`.
+
 ## [3.16.0]
 
 ### Added

@@ -28,6 +28,7 @@ const RELEASES = [
     date: "2026-12-04T10:00:00Z",
     title: "Better chat",
     items: [
+      { type: "new",      text: "A Christmas look: snow, lights and a tree." },
       { type: "new", text: "Edit or delete your own messages: hover a message and use Edit or Delete." },
       { type: "new", text: "React to any message with an emoji (hover it and press the smiley); click a reaction to add or remove yours." },
       { type: "new", text: "When this tab is in the background, new messages show a count in the tab title and play a soft sound. The bell in the chat header turns the sound off." }

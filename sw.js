@@ -6,7 +6,7 @@
 //
 // Not cached on purpose: videos (they come from other sites) and Supabase (chat, sync, progress).
 
-const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
+const VERSION = (new URL(self.location.href).searchParams.get("v") || "dev") + "-christmas";
 const CACHE = "together-" + VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
 
@@ -15,15 +15,20 @@ const PRECACHE = [
   "index.html",
   "room.html",
   "style.css",
+  "christmas.css",
+  "christmas.js",
+  "assets/christmas/tree.svg",
+  "assets/christmas/gift.svg",
+  "assets/christmas/sleigh.svg",
   "common.js",
   "videos.js",
   "releases.js",
   "whatsnew.js",
   "supabase-config.js",
   "manifest.webmanifest",
-  "assets/favicon.svg",
-  "assets/favicon.ico",
-  "assets/apple-touch-icon.png",
+  "assets/favicon-christmas.svg",
+  "assets/favicon-christmas.ico",
+  "assets/apple-touch-icon-christmas.png",
   "assets/icon-192.png",
   "assets/icon-512.png",
   "assets/icon-maskable-512.png",

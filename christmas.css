@@ -1,0 +1,21 @@
+/* Christmas theme decorations. Only on the "Christmas" branch; colours live in style.css. */
+.xm-back, .xm-lights { position: fixed; pointer-events: none; }
+.xm-back { inset: 0; z-index: -1; overflow: hidden; }
+.xm-flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: xmFall linear infinite; }
+@keyframes xmFall { to { transform: translate(var(--dx), 105vh); } }
+.xm-snow { position: absolute; left: -5%; right: -5%; bottom: -70px; height: 120px; border-radius: 50%; background: rgba(235, 246, 242, 0.1); }
+.xm-sleigh { position: absolute; top: 12vh; left: -140px; width: 130px; opacity: 0.55; animation: xmSleigh 34s linear 4s infinite; }
+@keyframes xmSleigh { 60%, 100% { transform: translate(calc(100vw + 280px), -6vh); } }
+.xm-lights { top: 0; left: 0; right: 0; z-index: 30; display: flex; justify-content: space-around; border-top: 1px solid rgba(157, 181, 169, 0.35); }
+.xm-lights b { width: 7px; height: 11px; border-radius: 50%; color: #e8495a; background: currentColor; box-shadow: 0 0 10px 1px currentColor; animation: xmBlink 2.4s ease-in-out infinite; }
+.xm-lights b:nth-child(4n+2) { color: #ffd166; animation-delay: .6s; }
+.xm-lights b:nth-child(4n+3) { color: #4fc38a; animation-delay: 1.2s; }
+.xm-lights b:nth-child(4n) { color: #7cc4ff; animation-delay: 1.8s; }
+@keyframes xmBlink { 50% { opacity: 0.35; } }
+.xm-hero { display: flex; align-items: center; gap: 14px; max-width: 460px; height: 70px; }
+.xm-hero img { width: 64px; height: 64px; }
+.xm-hero i { flex: 1; border-top: 3px dashed #ffd166; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) {
+  .xm-flake, .xm-sleigh { display: none; }
+  .xm-lights b { animation: none; }
+}
