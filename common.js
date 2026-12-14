@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "3.16.0";
+const APP_VERSION = "3.17.0";
 
 let _sbClient = null;
 
@@ -80,25 +80,117 @@ async function fetchProgressMap(videoIds) {
     if (error) throw error;
     (data || []).forEach((row) => { map[row.video_id] = row.fraction; });
     progressLoadFailed = false;
+    // the service is back: send what was saved on this device while it was unreachable
+    const pushed = await flushPendingProgress();
+    Object.keys(pushed).forEach((id) => { if (id in map) map[id] = pushed[id]; });
   } catch (e) {
     progressLoadFailed = true;
     console.error("Couldn't load shared progress:", e);
+    // show what this device saved while the service was unreachable
+    const pending = readPendingProgress();
+    Object.keys(pending).forEach((id) => { if (id in map) map[id] = pending[id].fraction; });
   }
   return map;
 }
 
-async function saveSharedProgress(videoId, fraction) {
-  const sb = initSupabase();
-  const clamped = Math.max(0, Math.min(1, fraction));
+// --- progress saved on this device while the progress service is unreachable ---
+// Stored as { videoId: { fraction, at } } and sent to the service as soon as it answers again.
+const PENDING_PROGRESS_KEY = "watchtogether_pending_progress";
+
+function readPendingProgress() {
   try {
-    const { error } = await sb.from("progress").upsert({
-      video_id: videoId,
-      fraction: clamped,
-      updated_at: new Date().toISOString()
-    });
-    if (error) throw error;
+    const obj = JSON.parse(localStorage.getItem(PENDING_PROGRESS_KEY) || "{}");
+    return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
   } catch (e) {
-    console.error("Couldn't save shared progress:", e);
+    return {};
+  }
+}
+
+function writePendingProgress(obj) {
+  try {
+    if (Object.keys(obj).length) localStorage.setItem(PENDING_PROGRESS_KEY, JSON.stringify(obj));
+    else localStorage.removeItem(PENDING_PROGRESS_KEY);
+  } catch (e) {}
+}
+
+// Removes the saved value only if it is still the one we sent (a newer one may have arrived meanwhile).
+function clearPendingProgress(videoId, at) {
+  const pending = readPendingProgress();
+  if (pending[videoId] && (!at || pending[videoId].at === at)) {
+    delete pending[videoId];
+    writePendingProgress(pending);
+  }
+}
+
+let _flushingProgress = false;
+
+// Sends the progress saved on this device. If the service already has something newer for a
+// video (e.g. your friend kept watching), that wins and the local value is dropped.
+// Returns { videoId: fraction } for the videos whose value was sent or replaced by a newer one.
+async function flushPendingProgress() {
+  const result = {};
+  const pending = readPendingProgress();
+  const ids = Object.keys(pending);
+  if (ids.length === 0 || _flushingProgress) return result;
+  _flushingProgress = true;
+  try {
+    const sb = initSupabase();
+    if (!sb) return result;
+    const { data, error } = await withTimeout(
+      sb.from("progress").select("video_id, fraction, updated_at").in("video_id", ids),
+      SUPABASE_TIMEOUT_MS
+    );
+    if (error) throw error;
+    const server = {};
+    (data || []).forEach((row) => { server[row.video_id] = row; });
+    for (const id of ids) {
+      const p = pending[id];
+      const row = server[id];
+      const serverTime = row && row.updated_at ? Date.parse(row.updated_at) : NaN;
+      if (row && isFinite(serverTime) && serverTime > Date.parse(p.at)) {
+        result[id] = row.fraction;
+        clearPendingProgress(id, p.at);
+        continue;
+      }
+      const res = await withTimeout(
+        sb.from("progress").upsert({ video_id: id, fraction: p.fraction, updated_at: p.at }),
+        SUPABASE_TIMEOUT_MS
+      );
+      if (res && res.error) throw res.error;
+      result[id] = p.fraction;
+      clearPendingProgress(id, p.at);
+    }
+  } catch (e) {
+    console.error("Couldn't send the progress saved on this device:", e);
+  } finally {
+    _flushingProgress = false;
+  }
+  return result;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => { flushPendingProgress(); });
+}
+
+async function saveSharedProgress(videoId, fraction) {
+  const clamped = Math.max(0, Math.min(1, fraction));
+  const at = new Date().toISOString();
+  try {
+    const sb = initSupabase();
+    if (!sb) throw new Error("the Supabase library did not load");
+    const { error } = await withTimeout(
+      sb.from("progress").upsert({ video_id: videoId, fraction: clamped, updated_at: at }),
+      SUPABASE_TIMEOUT_MS
+    );
+    if (error) throw error;
+    clearPendingProgress(videoId);
+    // the service answers: also send anything else still waiting on this device
+    if (Object.keys(readPendingProgress()).length) flushPendingProgress();
+  } catch (e) {
+    console.error("Couldn't save shared progress (kept on this device for now):", e);
+    const pending = readPendingProgress();
+    pending[videoId] = { fraction: clamped, at };
+    writePendingProgress(pending);
   }
 }
 
