@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [3.17.0]
+
+### Added
+- **Progress is kept offline:** when saving progress fails (Supabase unreachable, blocked, timed out or its library didn't load), the value is now kept in `localStorage` (`watchtogether_pending_progress`) instead of being lost. The home page and the room use it as the starting point while the service is down. As soon as the service answers (next home/room load, the browser's `online` event, or the next successful save) the saved values are sent. If the service already has a newer value for a video (e.g. your friend kept watching), that one wins and the local value is dropped. Saving progress now also has the same request timeout as loading it, so a silently dropped request no longer hangs.
+
 ## [3.16.0]
 
 ### Added

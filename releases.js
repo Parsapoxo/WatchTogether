@@ -24,6 +24,15 @@
 
 const RELEASES = [
   {
+    version: "3.17.0",
+    date: "2026-12-14T12:00:00Z",
+    title: "Progress is kept offline",
+    items: [
+      { type: "improved", text: "If the progress service can't be reached (for example without a VPN), what you watch is now saved on this device and sent automatically once the connection is back." },
+      { type: "improved", text: "While it's unreachable, the home page still shows the progress you made on this device." }
+    ]
+  },
+  {
     version: "3.16.0",
     date: "2026-12-04T10:00:00Z",
     title: "Better chat",

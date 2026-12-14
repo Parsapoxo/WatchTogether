@@ -9,6 +9,7 @@ A site for you and a friend to watch a video at the same time — when one of yo
 - Everything is organised as **Course → Section → Episode** (for example Python → Beginner → 1 - Installing Python). The home page shows the courses (each with its logo and a progress ring), a course opens into its sections, and a section opens into its episodes.
 - To pass playback messages between the two browsers instantly, this uses **Supabase Realtime** — a free service that works from anywhere without a VPN.
 - A small database table stores shared watch progress, so both of you see the same percentage for each episode.
+- If the progress service can't be reached (e.g. no VPN), progress is kept in this browser (`localStorage`) and sent automatically when the service answers again; a newer value already stored by your friend wins.
 - The home page has a search box that looks through every episode of every course at once.
 - The site is installable (PWA) and keeps its own files in a cache (`sw.js`, version taken from `APP_VERSION`), so it opens even on a slow or missing connection. Videos and Supabase are never cached.
 - The home page shows when your friend is online, or which episode they are watching, with a Join button (a shared realtime "lobby" channel; nothing is stored).
