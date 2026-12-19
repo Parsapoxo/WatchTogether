@@ -1,15 +1,16 @@
 # Together
 
-A site for you and a friend to watch a video at the same time — when one of you pauses/plays/seeks, the same thing happens for the other.
+A site where you and a friend watch a video at the same time — when one of you pauses/plays/seeks, the same thing happens for the other. Anyone can register; every pair of friends has its own private **group** with its own progress and chat.
 
 ## How it works
 
 - Videos aren't uploaded to the site; only their direct links (in `videos.js`) are used.
-- Each episode is its own fixed, always-on space — like a voice channel in Discord. There's no "create a room" or "room code" step: you just pick an episode and go. If your friend picks the same episode, you're automatically in sync together there; different episodes stay completely independent.
+- You sign in with a username and password and belong to exactly one two-person group (see "Accounts and groups" below). Everything private — progress, chat, playback sync, who is online — belongs to the group and is invisible to other groups, even when they watch the same episode.
+- Each episode is its own always-on space inside your group — like a voice channel in Discord. There's no "create a room" step: you just pick an episode and go. If your friend picks the same episode, you're automatically in sync together there; different episodes stay completely independent.
 - Everything is organised as **Course → Section → Episode** (for example Python → Beginner → 1 - Installing Python). The home page shows the courses (each with its logo and a progress ring), a course opens into its sections, and a section opens into its episodes.
 - To pass playback messages between the two browsers instantly, this uses **Supabase Realtime** — a free service that works from anywhere without a VPN.
-- A small database table stores shared watch progress, so both of you see the same percentage for each episode.
-- If the progress service can't be reached (e.g. no VPN), progress is kept in this browser (`localStorage`) and sent automatically when the service answers again; a newer value already stored by your friend wins.
+- A small database table stores the group's shared watch progress, so both of you see the same percentage for each episode (it also updates live on the home page).
+- If the progress service can't be reached (e.g. no VPN), progress is kept in this browser (`localStorage`, per group) and sent automatically when the service answers again; a newer value already stored by your friend wins. A device that was signed in keeps opening from a saved copy of the account, so you can still browse and watch alone.
 - The home page has a search box that looks through every episode of every course at once.
 - The site is installable (PWA) and keeps its own files in a cache (`sw.js`, version taken from `APP_VERSION`), so it opens even on a slow or missing connection. Videos and Supabase are never cached.
 - The home page shows when your friend is online, or which episode they are watching, with a Join button (a shared realtime "lobby" channel; nothing is stored).
@@ -29,56 +30,38 @@ A site for you and a friend to watch a video at the same time — when one of yo
 3. Give it a name (e.g. `watch-together`), set a database password (you only need to save it somewhere, you won't need it again), and pick a nearby region.
 4. Wait a few minutes for the project to finish setting up.
 
-## Step 2: Create the database tables
+## Step 2: Create the database (accounts, groups, progress, chat)
 
-From the left sidebar, go to **SQL Editor**, click "New query", and run this for shared watch progress:
+All SQL lives in `supabase/migrations/`. In the dashboard open **SQL Editor** and run the files **in order** (each one as a new query):
 
-```sql
-create table progress (
-  video_id text primary key,
-  fraction float8 not null default 0,
-  updated_at timestamptz default now()
-);
+1. `20261219000000_backup_legacy_tables.sql` — copies the old `progress` / `messages` tables (if you have them) into backup tables. Harmless on a new project.
+2. `20261219000100_groups_and_auth.sql` — creates `profiles`, `watch_groups`, `group_members`, `group_invitations`, `group_course_progress`, `chat_messages`, the group functions, all row level security policies and the Realtime authorization policies.
 
-alter table progress enable row level security;
+Nothing in these files deletes or changes the old tables, so the previous version of the site keeps working until you switch over (see "Upgrading from 3.x" below).
 
-create policy "anyone can read progress"
-  on progress for select
-  using (true);
+## Accounts and groups
 
-create policy "anyone can insert progress"
-  on progress for insert
-  with check (true);
+**Dashboard settings (required once):**
 
-create policy "anyone can update progress"
-  on progress for update
-  using (true);
-```
+- **Authentication → Providers → Email:** keep it enabled, turn **"Confirm email" OFF** (usernames are turned into addresses that can't receive mail), and set the minimum password length to 8.
+- **Authentication → Rate limits / Attack protection:** leave the defaults, or enable CAPTCHA if the site gets public traffic.
+- **Realtime → Settings:** the policies in step 2 protect the private channels the site uses. After the switch-over also turn **"Allow public access" OFF** so only private channels work.
+- Nothing secret goes into the site: only the project URL and the public `anon` key (in `supabase-config.js`). Never put the `service_role` key anywhere in this project.
 
-And this for chat history:
+**How it works:**
 
-```sql
-create table messages (
-  id bigint generated always as identity primary key,
-  video_id text not null,
-  sender_id text not null,
-  name text not null,
-  body text not null,
-  created_at timestamptz default now()
-);
+- Register on the login page (`auth.html`): username (3–20 letters, numbers, underscores; not case-sensitive) + password (8–72 characters). Supabase Auth stores the hashed password. The username becomes a login address `<lowercase username>@users.watchtogether.app` (`AUTH_EMAIL_DOMAIN` in `supabase-config.js`; it is never emailed, and must not be changed once people have registered).
+- Then on the group page (`group.html`): **Create group** gives an 8-character invitation code for your friend; **Join group** takes a code. A group holds exactly two people, a person can be in only one group, and a code works once. The membership is in the database, so next time you just log in and are back in your group.
+- Anything about membership goes through database functions (`create_group`, `join_group`, `leave_group`, `my_group_info`); the browser cannot edit membership tables directly. Progress and chat rows carry the group id, and row level security only shows a group its own rows. Realtime channels are named `g:<group id>:...` and are private, so only members can join them.
+- If a group's last member leaves, the group and its progress/chat are deleted. If one of two leaves, the other keeps everything and gets a new invitation code.
 
-alter table messages enable row level security;
+**Database tests:** `supabase/tests/` (RLS, isolation, limits, concurrency — run against a throw-away PostgreSQL). Browser smoke test: `tests/frontend-smoke.test.js` (see its header).
 
-create policy "anyone can read messages"
-  on messages for select
-  using (true);
+## Upgrading from 3.x (shared progress/chat, no accounts)
 
-create policy "anyone can send messages"
-  on messages for insert
-  with check (true);
-```
-
-These are the only two tables the site needs. (An earlier version of this project also used a `rooms` table for room codes — that concept doesn't exist anymore, so if you have a leftover `rooms` table from before, it's safe to ignore or delete.)
+1. Run the two migration files (Step 2). The old site keeps working.
+2. Test the new version (e.g. on the `feature/groups` branch). Create your group, and optionally copy the old progress into it with `supabase/manual/import_legacy_progress_into_group.sql` (old chat can't be assigned to accounts and stays in the old table and in the backup).
+3. When you merge to `main`, run `supabase/manual/lock_legacy_tables.sql` so the old open tables can't be read by the public, and switch off "Allow public access" in Realtime settings. The old data is kept, not deleted.
 
 ## Step 3: Find the values you need for the code
 
@@ -101,13 +84,13 @@ Everything the site can play is described in `videos.js`, and the comment at the
 
 ## Step 5: Upload to GitHub and turn on GitHub Pages
 
-1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
+1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `auth.html`, `group.html`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
 2. Go to the repository's settings → **Pages** → under Branch, pick `main` and `/root`, then Save.
 3. After a few minutes, your site will be live at something like `https://username.github.io/repo-name/`.
 
 ## Usage
 
-1. Open the site and enter your name (top corner). Click "Continue" to jump straight to your next episode, or pick a course, then a section, then an episode from its list, and click "Start watching".
+1. Open the site and log in (or create an account, then create/join your group). Click "Continue" to jump straight to your next episode, or pick a course, then a section, then an episode from its list, and click "Start watching".
 2. You're taken straight to that episode's watch page. If your friend opens the site and picks the same episode (or opens the "Copy episode link" you send them), you'll both land in the same space and stay in sync — play, pause, and seek follow each other.
 3. Inside the watch page, "Previous"/"Next" (in the player's control bar) moves *you* to the next episode, without affecting your friend if they're somewhere else — just like switching voice channels.
 4. Use the chat sidebar next to the video, or the quick emoji reactions (👍 😂 ❤️ 😮 🔥 💡 💀) in the player, to react in real time — chat messages also pop up briefly over the video itself. To send a GIF, click the chat box, press Win + . (Windows) and pick one from the GIF tab; pasting a GIF or a Tenor/Giphy link works too.

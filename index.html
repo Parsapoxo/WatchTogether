@@ -34,11 +34,10 @@
         <span class="wn-dot" aria-hidden="true"></span>
       </button>
 
-      <label class="name-pill" id="namePill">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-        <input id="nameInput" type="text" placeholder="Your name" maxlength="20" autocomplete="off" />
-        <span class="name-hint">Add your name to start</span>
-      </label>
+      <a class="name-pill account-pill" id="accountPill" href="group.html" title="Your group and account">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <span id="accountName"></span>
+      </a>
     </div>
   </header>
 
@@ -152,8 +151,8 @@
   <script src="whatsnew.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    const nameInput = $("nameInput");
-    const namePill = $("namePill");
+    // signed in + in a group, or sent to the login / group page (see guardAccount in common.js)
+    const account = guardAccount(true);
     const greeting = $("greeting");
     const viewHome = $("viewHome");
     const viewCourse = $("viewCourse");
@@ -184,7 +183,7 @@
     const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     applyVersionBadge();
-    nameInput.value = getMyName();
+    $("accountName").textContent = getMyName();
 
     const params = new URLSearchParams(window.location.search);
     const urlVideoId = params.get("video");
@@ -300,39 +299,11 @@
       return line;
     }
 
-    // ---------- name + start ----------
+    // ---------- greeting + start ----------
 
-    function updateGreeting() {
-      const n = nameInput.value.trim();
-      greeting.textContent = n ? "Welcome back, " + n : "Welcome — add your name to get started";
-    }
-
-    nameInput.addEventListener("input", updateGreeting);
-    nameInput.addEventListener("change", () => {
-      const n = nameInput.value.trim();
-      if (n) {
-        setMyName(n);
-        if (lobby) lobby.announce();
-      }
-    });
-    updateGreeting();
-
-    function flagMissingName() {
-      namePill.classList.remove("needs-name");
-      void namePill.offsetWidth;
-      namePill.classList.add("needs-name");
-      nameInput.focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      setTimeout(() => namePill.classList.remove("needs-name"), 2400);
-    }
+    greeting.textContent = getMyName() ? "Welcome back, " + getMyName() : "Welcome";
 
     function startEpisode(videoId) {
-      const name = nameInput.value.trim();
-      if (!name) {
-        flagMissingName();
-        return;
-      }
-      setMyName(name);
       window.location.href = "room.html?video=" + encodeURIComponent(videoId);
     }
 
@@ -589,7 +560,7 @@
       updateStartBar();
     }
 
-    function openSection(sectionId, preselectId) {
+    function openSection(sectionId, preselectId, quiet) {
       const section = SECTION_BY_ID[sectionId];
       if (!section) return showHome();
 
@@ -647,7 +618,7 @@
       updateStartBar();
 
       const selected = epsGrid.querySelector(".ep-card.selected");
-      if (selected) setTimeout(() => selected.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+      if (selected && !quiet) setTimeout(() => selected.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
     }
 
     episodeSearch.addEventListener("input", () => {
@@ -694,10 +665,26 @@
 
     const lobby = joinLobby(null, renderFriendStatus);
 
+    // when your friend keeps watching, the percentages here follow without a refresh
+    function refreshProgressViews() {
+      if (currentSection !== null) openSection(currentSection, selectedVideoId, true);
+      else if (currentCourse) openCourse(currentCourse.id);
+      else if (!viewHome.hidden) buildHome();
+    }
+    function startLiveProgress() {
+      watchGroupProgress((row) => {
+        if (!(row.video_id in progressMap) && !VIDEO_LIST.some((v) => v.id === row.video_id)) return;
+        if (row.fraction <= (progressMap[row.video_id] || 0)) return;
+        progressMap[row.video_id] = row.fraction;
+        refreshProgressViews();
+      });
+    }
+
     // ---------- boot ----------
 
     fetchProgressMap(VIDEO_LIST.map((v) => v.id)).then((map) => {
       progressMap = map;
+      startLiveProgress();
       $("progressNotice").hidden = !progressLoadFailed;
       const video = urlVideoId ? VIDEO_LIST.find((v) => v.id === urlVideoId) : null;
       if (video) {

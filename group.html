@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Together – Your group</title>
+  <link rel="icon" href="assets/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#10182b" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="home-page group-page">
+
+  <header class="home-header">
+    <a class="brandbar" href="index.html" title="Home" aria-label="Watch Together – home">
+      <svg class="lamps" viewBox="0 0 46 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line class="link-line" x1="14" y1="10" x2="32" y2="10" stroke="#93a0bd" stroke-width="1"/>
+        <circle class="halo" cx="8" cy="10" r="7" fill="#f2a541" fill-opacity="0.16"/>
+        <circle class="bulb" cx="8" cy="10" r="3.4" fill="#f2a541"/>
+        <circle class="halo right" cx="38" cy="10" r="7" fill="#5fb3a3" fill-opacity="0.16"/>
+        <circle class="bulb right" cx="38" cy="10" r="3.4" fill="#5fb3a3"/>
+      </svg>
+      <div>
+        <div class="brand-name">Together <span class="version-badge" id="versionBadge"></span></div>
+      </div>
+    </a>
+
+    <div class="header-tools">
+      <a class="name-pill account-pill" id="accountPill" href="group.html" title="Your group and account" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <span id="accountName"></span>
+      </a>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="notice" id="groupNotice" hidden></div>
+
+    <!-- no group yet: create one or join with a code -->
+    <section id="viewNoGroup" hidden>
+      <div class="auth-intro rise" style="--d:.03s">
+        <h1>Set up your group</h1>
+        <p class="auth-sub">A group is just you and one friend. Your progress, chat and playback sync are private to the two of you.</p>
+      </div>
+      <div class="group-choices">
+        <section class="glass-card auth-card rise" style="--d:.08s">
+          <h2>Create a group</h2>
+          <p class="auth-sub">You get a code to send to your friend.</p>
+          <button class="btn btn-primary btn-glow" id="createBtn" type="button">Create group</button>
+        </section>
+        <section class="glass-card auth-card rise" style="--d:.14s">
+          <h2>Join your friend</h2>
+          <p class="auth-sub">Enter the code your friend sent you.</p>
+          <form id="joinForm" novalidate>
+            <label class="field">
+              <span>Invitation code</span>
+              <input id="codeInput" class="code-input" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
+            </label>
+            <button class="btn btn-ghost" id="joinBtn" type="submit">Join group</button>
+          </form>
+        </section>
+      </div>
+      <p class="form-error" id="noGroupError" role="alert" hidden></p>
+    </section>
+
+    <!-- in a group -->
+    <section id="viewGroup" hidden>
+      <section class="glass-card auth-card rise" style="--d:.05s">
+        <h1>Your group</h1>
+        <p class="auth-sub" id="groupSub"></p>
+        <ul class="member-list" id="memberList"></ul>
+
+        <div class="invite-box" id="inviteBox" hidden>
+          <span class="invite-label">Invitation code</span>
+          <div class="invite-row">
+            <code class="invite-code" id="inviteCode"></code>
+            <button class="btn btn-ghost btn-sm" id="copyCodeBtn" type="button">Copy</button>
+          </div>
+          <p class="field-hint">Send this to your friend. It works once, and stops working as soon as they join.</p>
+        </div>
+
+        <a class="btn btn-primary btn-glow" id="continueBtn" href="index.html">Continue to courses</a>
+      </section>
+
+      <section class="glass-card auth-card danger-zone rise" style="--d:.12s">
+        <h2>Leave group</h2>
+        <p class="auth-sub">You can then create or join another group. Your friend stays in this one and can invite someone new.</p>
+        <button class="btn btn-ghost btn-danger" id="leaveBtn" type="button">Leave group…</button>
+        <div class="confirm-box" id="leaveConfirm" hidden>
+          <p id="leaveWarn"></p>
+          <div class="confirm-actions">
+            <button class="btn btn-ghost" id="leaveCancel" type="button">Cancel</button>
+            <button class="btn btn-danger-solid" id="leaveYes" type="button">Yes, leave</button>
+          </div>
+        </div>
+        <p class="form-error" id="groupError" role="alert" hidden></p>
+      </section>
+    </section>
+
+    <p class="auth-foot">
+      Signed in as <strong id="whoAmI"></strong> ·
+      <button class="link-btn" id="logoutBtn" type="button">Log out</button>
+    </p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const account = guardAccount(false);
+    const params = new URLSearchParams(window.location.search);
+    const nextPage = safeNextPage(params.get("next"), "index.html");
+    let pollTimer = null;
+    let currentInfo = null;
+
+    applyVersionBadge();
+
+    function showMsg(id, msg) {
+      const el = $(id);
+      el.textContent = msg || "";
+      el.hidden = !msg;
+    }
+
+    function setBusy(btn, busy, label) {
+      btn.disabled = busy;
+      if (label) btn.textContent = label;
+    }
+
+    function copyText(text, btn) {
+      const done = () => {
+        const old = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => fallback());
+      } else {
+        fallback();
+      }
+      function fallback() {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        ta.remove();
+      }
+    }
+
+    function render(info) {
+      currentInfo = info;
+      clearTimeout(pollTimer);
+      $("viewNoGroup").hidden = !!info;
+      $("viewGroup").hidden = !info;
+      if (!info) return;
+
+      const list = $("memberList");
+      list.innerHTML = "";
+      info.members.forEach((m) => {
+        const li = document.createElement("li");
+        li.className = "member-row" + (m.is_me ? " me" : " friend");
+        const dot = document.createElement("span");
+        dot.className = "member-dot";
+        const name = document.createElement("span");
+        name.className = "member-name";
+        name.textContent = m.username;
+        li.append(dot, name);
+        if (m.is_me) {
+          const you = document.createElement("span");
+          you.className = "member-tag";
+          you.textContent = "you";
+          li.append(you);
+        }
+        list.append(li);
+      });
+      if (info.members.length < 2) {
+        const li = document.createElement("li");
+        li.className = "member-row empty";
+        li.innerHTML = '<span class="member-dot"></span><span class="member-name">Waiting for your friend…</span>';
+        list.append(li);
+      }
+
+      const waiting = info.members.length < 2;
+      $("groupSub").textContent = waiting
+        ? "Send your friend the code below. When they join, they show up here."
+        : "You two are all set. Progress and chat are shared only between you.";
+      $("inviteBox").hidden = !info.invite_code;
+      $("inviteCode").textContent = info.invite_code || "";
+      $("leaveWarn").textContent = waiting
+        ? "You are the only one in this group. If you leave, the group’s chat and progress are deleted for good."
+        : "Leave this group? Your friend keeps the group, its chat and its progress, but you will no longer see them.";
+
+      // while a seat is free, check now and then whether the friend has joined
+      if (waiting) pollTimer = setTimeout(reload, 6000);
+    }
+
+    async function reload() {
+      try {
+        showMsg("groupNotice", "");
+        render(await refreshMyGroup());
+      } catch (e) {
+        console.error("Couldn't load the group:", e);
+        showMsg("groupNotice", "");
+        const n = $("groupNotice");
+        n.hidden = false;
+        n.innerHTML = "<strong>Can’t reach the service.</strong> " + friendlyError(e);
+        if (!currentInfo) {
+          // nothing loaded yet: use what this device last knew
+          const a = readAccount();
+          if (a && a.groupId) {
+            $("viewGroup").hidden = false;
+            $("groupSub").textContent = "Group details can’t be loaded right now.";
+            $("memberList").innerHTML = "";
+            $("leaveBtn").disabled = true;
+          }
+        } else {
+          pollTimer = setTimeout(reload, 10000);
+        }
+      }
+    }
+
+    if (account) {
+      $("accountPill").hidden = false;
+      $("accountName").textContent = account.username;
+      $("whoAmI").textContent = account.username;
+      if (account.groupId) $("continueBtn").href = nextPage;
+      reload();
+    }
+
+    $("createBtn").addEventListener("click", async () => {
+      const btn = $("createBtn");
+      showMsg("noGroupError", "");
+      setBusy(btn, true, "Creating…");
+      try {
+        render(await groupCreate());
+        $("continueBtn").href = nextPage;
+      } catch (e) {
+        console.error(e);
+        showMsg("noGroupError", friendlyError(e));
+      }
+      setBusy(btn, false, "Create group");
+    });
+
+    $("joinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = $("codeInput").value.trim();
+      showMsg("noGroupError", "");
+      if (!code) return showMsg("noGroupError", "Enter the code your friend sent you.");
+      const btn = $("joinBtn");
+      setBusy(btn, true, "Joining…");
+      try {
+        render(await groupJoin(code));
+        $("continueBtn").href = nextPage;
+      } catch (err) {
+        console.error(err);
+        showMsg("noGroupError", friendlyError(err));
+      }
+      setBusy(btn, false, "Join group");
+    });
+
+    $("copyCodeBtn").addEventListener("click", () => copyText($("inviteCode").textContent, $("copyCodeBtn")));
+
+    $("leaveBtn").addEventListener("click", () => { $("leaveConfirm").hidden = false; $("leaveBtn").hidden = true; });
+    $("leaveCancel").addEventListener("click", () => { $("leaveConfirm").hidden = true; $("leaveBtn").hidden = false; });
+    $("leaveYes").addEventListener("click", async () => {
+      const btn = $("leaveYes");
+      showMsg("groupError", "");
+      setBusy(btn, true, "Leaving…");
+      try {
+        const info = await groupLeave();
+        $("leaveConfirm").hidden = true;
+        $("leaveBtn").hidden = false;
+        render(info);
+      } catch (e) {
+        console.error(e);
+        showMsg("groupError", friendlyError(e));
+      }
+      setBusy(btn, false, "Yes, leave");
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await accountSignOut();
+      location.replace("auth.html");
+    });
+  </script>
+</body>
+</html>
