@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "3.17.0";
+const APP_VERSION = "4.0.0";
 
 let _sbClient = null;
 
@@ -15,7 +15,11 @@ const SUPABASE_TIMEOUT_MS = 4000;
 function initSupabase() {
   if (!_sbClient) {
     if (typeof supabase === "undefined") return null;
-    _sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // the login session is kept in this browser (localStorage) and renewed automatically,
+    // so people stay signed in across refreshes, restarts and future visits
+    _sbClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
   }
   return _sbClient;
 }
@@ -30,21 +34,236 @@ function withTimeout(promiseLike, ms) {
   });
 }
 
-function getMyName() {
-  return localStorage.getItem("watchtogether_name") || "";
-}
+// ===================== accounts and groups =====================
+// People sign in with a username + password. Supabase Auth only knows email + password, so the
+// username is turned into a fixed, never-emailed address (<lowercase username>@AUTH_EMAIL_DOMAIN,
+// see supabase-config.js). The password is handled by Supabase Auth only (hashed there).
+// A small copy of who is signed in (user id, username, group id) is kept in localStorage so the
+// pages can open instantly and keep working when Supabase is unreachable. It is NOT trusted for
+// anything private: every private read and write is checked by the database (row level security).
 
-function setMyName(name) {
-  localStorage.setItem("watchtogether_name", name);
-}
+const ACCOUNT_KEY = "watchtogether_account";
+const AUTH_TIMEOUT_MS = 8000;
+const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 
-function getMyClientId() {
-  let id = localStorage.getItem("watchtogether_client_id");
-  if (!id) {
-    id = "c-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem("watchtogether_client_id", id);
+function readAccount() {
+  try {
+    const a = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    return a && typeof a.userId === "string" && typeof a.username === "string" ? a : null;
+  } catch (e) {
+    return null;
   }
-  return id;
+}
+
+function writeAccount(account) {
+  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) {}
+}
+
+function clearAccount() {
+  try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}
+}
+
+function getMyName() {
+  const a = readAccount();
+  return a ? a.username : "";
+}
+
+// the account's user id (this is also the sender id of chat messages and the presence key)
+function getMyClientId() {
+  const a = readAccount();
+  return a ? a.userId : "";
+}
+
+function getMyGroupId() {
+  const a = readAccount();
+  return a && a.groupId ? a.groupId : "";
+}
+
+function usernameToEmail(username) {
+  return username.trim().toLowerCase() + "@" + AUTH_EMAIL_DOMAIN;
+}
+
+function validateUsername(username) {
+  return USERNAME_RE.test(username) ? "" : "Use 3–20 letters, numbers or underscores (no spaces).";
+}
+
+function validatePassword(password) {
+  if (password.length < 8) return "Use at least 8 characters.";
+  if (password.length > 72) return "Use at most 72 characters.";
+  return "";
+}
+
+// turns a Supabase / network error into a short message for the screen
+function friendlyError(err) {
+  const raw = String((err && (err.message || err.code)) || err || "");
+  const msg = raw.toLowerCase();
+  if (msg.includes("invalid login credentials")) return "Wrong username or password.";
+  if (msg.includes("already registered") || msg.includes("already been registered") || msg.includes("user_already_exists")) return "That username is already taken.";
+  if (msg.includes("weak_password") || msg.includes("password should")) return "That password is too weak. Try a longer one.";
+  if (msg.includes("over_request_rate_limit") || msg.includes("rate limit") || msg.includes("too many")) return "Too many attempts. Please wait a minute and try again.";
+  if (msg.includes("email_confirmation_on")) return "Sign-up is not fully set up yet (email confirmation must be turned off in Supabase).";
+  if (msg.includes("email_address_invalid") || msg.includes("invalid email")) return "Sign-up is not set up correctly yet (see README, “Accounts”).";
+  if (msg.includes("invalid_code")) return "That code isn’t valid. It may have been used already — ask your friend for a new one.";
+  if (msg.includes("already_in_group")) return "You are already in a group.";
+  if (msg.includes("group_full")) return "That group is already full.";
+  if (msg.includes("not_in_group")) return "You are not in a group.";
+  if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("timed out") || msg.includes("service_unavailable") || msg.includes("fetch")) {
+    return "Can’t reach the service right now (it may be blocked on this connection — try a VPN).";
+  }
+  return "Something went wrong. Please try again.";
+}
+
+// keep the local copy in step with a session (and the group the database says we are in)
+async function adoptSession(session) {
+  const user = session.user;
+  const username = (user.user_metadata && user.user_metadata.username) || "";
+  if (!username) throw new Error("Account has no username");
+  writeAccount({ userId: user.id, username: username, groupId: null });
+  await refreshMyGroup();
+  return readAccount();
+}
+
+async function accountSignUp(username, password) {
+  const sb = initSupabase();
+  if (!sb) throw new Error("service_unavailable");
+  const { data, error } = await withTimeout(
+    sb.auth.signUp({ email: usernameToEmail(username), password: password, options: { data: { username: username.trim() } } }),
+    AUTH_TIMEOUT_MS
+  );
+  if (error) throw error;
+  if (!data.session) throw new Error("email_confirmation_on");
+  return adoptSession(data.session);
+}
+
+async function accountSignIn(username, password) {
+  const sb = initSupabase();
+  if (!sb) throw new Error("service_unavailable");
+  const { data, error } = await withTimeout(
+    sb.auth.signInWithPassword({ email: usernameToEmail(username), password: password }),
+    AUTH_TIMEOUT_MS
+  );
+  if (error) throw error;
+  return adoptSession(data.session);
+}
+
+async function accountSignOut() {
+  const sb = initSupabase();
+  try {
+    if (sb) await withTimeout(sb.auth.signOut(), 4000);
+  } catch (e) {
+    console.warn("Sign-out request failed (signing out on this device anyway):", e);
+  }
+  // make sure nothing of the session stays here, even if the request above failed
+  try {
+    Object.keys(localStorage).forEach((k) => { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); });
+  } catch (e) {}
+  clearAccount();
+}
+
+// Asks the database which group we are in and updates the local copy.
+// Returns { group_id, members: [{ username, is_me, joined_at }], invite_code } or null (no group).
+async function refreshMyGroup() {
+  const sb = initSupabase();
+  if (!sb) throw new Error("service_unavailable");
+  const { data, error } = await withTimeout(sb.rpc("my_group_info"), AUTH_TIMEOUT_MS);
+  if (error) throw error;
+  const a = readAccount();
+  if (a) {
+    a.groupId = data ? data.group_id : null;
+    writeAccount(a);
+  }
+  return data || null;
+}
+
+async function groupRpc(name, args) {
+  const sb = initSupabase();
+  if (!sb) throw new Error("service_unavailable");
+  const { data, error } = await withTimeout(sb.rpc(name, args), AUTH_TIMEOUT_MS);
+  if (error) throw error;
+  return data;
+}
+
+async function groupCreate() { await groupRpc("create_group"); return refreshMyGroup(); }
+async function groupJoin(code) { await groupRpc("join_group", { p_code: code }); return refreshMyGroup(); }
+async function groupLeave() { await groupRpc("leave_group"); return refreshMyGroup(); }
+
+function redirectToAuth() {
+  const here = location.pathname.split("/").pop() + location.search;
+  location.replace("auth.html?next=" + encodeURIComponent(here));
+}
+
+// only plain page names of this site are allowed as a "go back to" target
+function safeNextPage(next, fallback) {
+  return typeof next === "string" && /^[A-Za-z0-9_.-]+\.html(\?[A-Za-z0-9_=&%.-]*)?$/.test(next) ? next : fallback;
+}
+
+// Call at the top of a page that needs an account (and, with needGroup, a group).
+// Works from the local copy so the page can start at once (and offline); returns it, or
+// returns null after starting a redirect. The real check runs in the background.
+function guardAccount(needGroup) {
+  const a = readAccount();
+  if (!a) { redirectToAuth(); return null; }
+  if (needGroup && !a.groupId) { location.replace("group.html"); return null; }
+  verifyAccountInBackground(needGroup);
+  return a;
+}
+
+async function verifyAccountInBackground(needGroup) {
+  const sb = initSupabase();
+  if (!sb) return; // library not loaded: keep working from the local copy
+  const before = readAccount();
+  try {
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") { clearAccount(); redirectToAuth(); }
+    });
+    const { data, error } = await withTimeout(sb.auth.getSession(), AUTH_TIMEOUT_MS);
+    if (error) {
+      if (error.name === "AuthRetryableFetchError" || !navigator.onLine) return; // offline: keep going
+      throw error;
+    }
+    if (!data.session) { clearAccount(); redirectToAuth(); return; }
+    if (!before || data.session.user.id !== before.userId) {
+      await adoptSession(data.session); // someone else signed in in another tab
+      location.reload();
+      return;
+    }
+    const info = await refreshMyGroup();
+    const gid = info ? info.group_id : null;
+    if (needGroup && !gid) { location.replace("group.html"); return; }
+    if ((before.groupId || null) !== gid) location.reload();
+  } catch (e) {
+    console.warn("Couldn't check the account (working from the saved copy):", e);
+  }
+}
+
+// Realtime needs the user's token before a private channel is joined
+function realtimeAuthReady(sb) {
+  return withTimeout(sb.auth.getSession(), AUTH_TIMEOUT_MS)
+    .then(({ data }) => {
+      if (data && data.session && sb.realtime && sb.realtime.setAuth) sb.realtime.setAuth(data.session.access_token);
+    })
+    .catch(() => {});
+}
+
+// Live progress: calls onRow({ video_id, fraction }) whenever your group's progress changes
+// (for example when your friend keeps watching). Only your own group's rows are delivered.
+function watchGroupProgress(onRow) {
+  const sb = initSupabase();
+  const gid = getMyGroupId();
+  if (!sb || !gid) return null;
+  try {
+    const ch = sb.channel("progress:" + gid);
+    ch.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "group_course_progress", filter: "group_id=eq." + gid },
+      (payload) => { if (payload.new && payload.new.video_id) onRow(payload.new); }
+    );
+    realtimeAuthReady(sb).then(() => ch.subscribe());
+    return ch;
+  } catch (e) {
+    console.warn("Couldn't watch live progress:", e);
+    return null;
+  }
 }
 
 // --- episode labels (shared by the home page and the watch page) ---
@@ -65,7 +284,7 @@ function episodeName(video) {
   return video.title.replace(/^\d+\s*[-–—:]\s*/, "");
 }
 
-// --- per-video watch progress, shared between everyone via Supabase ---
+// --- per-video watch progress, shared inside your group via Supabase ---
 
 async function fetchProgressMap(videoIds) {
   const map = {};
@@ -73,8 +292,10 @@ async function fetchProgressMap(videoIds) {
   try {
     const sb = initSupabase();
     if (!sb) throw new Error("the Supabase library did not load");
+    const gid = getMyGroupId();
+    if (!gid) throw new Error("no group");
     const { data, error } = await withTimeout(
-      sb.from("progress").select("video_id, fraction").in("video_id", videoIds),
+      sb.from("group_course_progress").select("video_id, fraction").eq("group_id", gid).in("video_id", videoIds),
       SUPABASE_TIMEOUT_MS
     );
     if (error) throw error;
@@ -95,11 +316,14 @@ async function fetchProgressMap(videoIds) {
 
 // --- progress saved on this device while the progress service is unreachable ---
 // Stored as { videoId: { fraction, at } } and sent to the service as soon as it answers again.
-const PENDING_PROGRESS_KEY = "watchtogether_pending_progress";
+// (kept per group, so two groups using the same device never mix)
+function pendingProgressKey() {
+  return "watchtogether_pending_progress:" + (getMyGroupId() || "none");
+}
 
 function readPendingProgress() {
   try {
-    const obj = JSON.parse(localStorage.getItem(PENDING_PROGRESS_KEY) || "{}");
+    const obj = JSON.parse(localStorage.getItem(pendingProgressKey()) || "{}");
     return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
   } catch (e) {
     return {};
@@ -108,8 +332,8 @@ function readPendingProgress() {
 
 function writePendingProgress(obj) {
   try {
-    if (Object.keys(obj).length) localStorage.setItem(PENDING_PROGRESS_KEY, JSON.stringify(obj));
-    else localStorage.removeItem(PENDING_PROGRESS_KEY);
+    if (Object.keys(obj).length) localStorage.setItem(pendingProgressKey(), JSON.stringify(obj));
+    else localStorage.removeItem(pendingProgressKey());
   } catch (e) {}
 }
 
@@ -135,9 +359,10 @@ async function flushPendingProgress() {
   _flushingProgress = true;
   try {
     const sb = initSupabase();
-    if (!sb) return result;
+    const gid = getMyGroupId();
+    if (!sb || !gid) return result;
     const { data, error } = await withTimeout(
-      sb.from("progress").select("video_id, fraction, updated_at").in("video_id", ids),
+      sb.from("group_course_progress").select("video_id, fraction, updated_at").eq("group_id", gid).in("video_id", ids),
       SUPABASE_TIMEOUT_MS
     );
     if (error) throw error;
@@ -153,7 +378,7 @@ async function flushPendingProgress() {
         continue;
       }
       const res = await withTimeout(
-        sb.from("progress").upsert({ video_id: id, fraction: p.fraction, updated_at: p.at }),
+        sb.from("group_course_progress").upsert({ group_id: gid, video_id: id, fraction: p.fraction, updated_at: p.at }, { onConflict: "group_id,video_id" }),
         SUPABASE_TIMEOUT_MS
       );
       if (res && res.error) throw res.error;
@@ -178,8 +403,10 @@ async function saveSharedProgress(videoId, fraction) {
   try {
     const sb = initSupabase();
     if (!sb) throw new Error("the Supabase library did not load");
+    const gid = getMyGroupId();
+    if (!gid) throw new Error("no group");
     const { error } = await withTimeout(
-      sb.from("progress").upsert({ video_id: videoId, fraction: clamped, updated_at: at }),
+      sb.from("group_course_progress").upsert({ group_id: gid, video_id: videoId, fraction: clamped, updated_at: at }, { onConflict: "group_id,video_id" }),
       SUPABASE_TIMEOUT_MS
     );
     if (error) throw error;
@@ -194,15 +421,16 @@ async function saveSharedProgress(videoId, fraction) {
   }
 }
 
-// --- chat, shared per episode ---
+// --- chat, shared per episode inside your group ---
 
 async function fetchChatHistory(videoId, limit) {
   const sb = initSupabase();
   try {
     const { data, error } = await withTimeout(
       sb
-        .from("messages")
+        .from("chat_messages")
         .select("sender_id, name, body, created_at")
+        .eq("group_id", getMyGroupId())
         .eq("video_id", videoId)
         .order("created_at", { ascending: true })
         .limit(limit || 50),
@@ -223,8 +451,9 @@ async function fetchBookmarks(videoId) {
   try {
     const { data, error } = await withTimeout(
       sb
-        .from("messages")
+        .from("chat_messages")
         .select("sender_id, name, body, created_at")
+        .eq("group_id", getMyGroupId())
         .eq("video_id", videoId)
         .like("body", "[mark]%")
         .order("created_at", { ascending: true })
@@ -242,34 +471,37 @@ async function fetchBookmarks(videoId) {
 async function sendChatMessage(videoId, senderId, name, body, createdAt) {
   const sb = initSupabase();
   try {
+    // the database fills in the name from the sender's profile, and only accepts
+    // messages sent as yourself into your own group
     const row = {
+      group_id: getMyGroupId(),
       video_id: videoId,
       sender_id: senderId,
-      name: name,
       body: body
     };
     // the sender's own timestamp is kept so edits, deletes and reactions can point at this exact message
     if (createdAt) row.created_at = createdAt;
-    const { error } = await sb.from("messages").insert(row);
+    const { error } = await sb.from("chat_messages").insert(row);
     if (error) throw error;
   } catch (e) {
     console.error("Couldn't send chat message:", e);
   }
 }
 
-// --- who is online: everyone on the site (any page) shares one "lobby" channel ---
+// --- who is online: you and your friend (any page) share one private "lobby" channel ---
 // Nothing is stored in the database; it only exists while people have the site open.
 // videoId = the episode you are watching, or null when you are just browsing.
 // onChange(others) is called with the other people there: [{ id, name, videoId }].
 // Returns null when the Supabase library isn't available (then nothing is shown).
 function joinLobby(videoId, onChange) {
   const sb = initSupabase();
-  if (!sb) return null;
+  const gid = getMyGroupId();
+  if (!sb || !gid) return null;
   const myId = getMyClientId();
   let channel;
   let subscribed = false;
   try {
-    channel = sb.channel("lobby", { config: { presence: { key: myId } } });
+    channel = sb.channel("g:" + gid + ":lobby", { config: { private: true, presence: { key: myId } } });
     if (onChange) {
       channel.on("presence", { event: "sync" }, () => {
         const state = channel.presenceState();
@@ -283,11 +515,13 @@ function joinLobby(videoId, onChange) {
         onChange(others);
       });
     }
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        subscribed = true;
-        announce();
-      }
+    realtimeAuthReady(sb).then(() => {
+      channel.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          subscribed = true;
+          announce();
+        }
+      });
     });
   } catch (e) {
     console.error("Couldn't join the lobby:", e);

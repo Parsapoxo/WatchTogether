@@ -143,13 +143,17 @@
 
     const params = new URLSearchParams(window.location.search);
     const videoId = params.get("video");
+    // you must be signed in and in a group (guardAccount sends you to the login / group page otherwise);
+    // your user id is your sender id in chat and your presence key
+    const account = guardAccount(true);
     const myName = getMyName();
     const myClientId = getMyClientId();
+    const myGroupId = getMyGroupId();
 
     const video = VIDEO_LIST.find((v) => v.id === videoId);
 
-    if (!video || !myName) {
-      window.location.href = "index.html" + (videoId ? "?video=" + videoId : "");
+    if (account && !video) {
+      window.location.href = "index.html";
     }
 
     applyVersionBadge();
@@ -1186,8 +1190,12 @@
       presenceState() { return {}; }
     };
 
-    const channel = sb ? sb.channel("episode:" + video.id, {
+    // The channel name starts with your group id and the channel is PRIVATE: the database only lets
+    // members of that group join it (row level security on realtime.messages), so another group
+    // watching the same episode is on a different channel and can never hear this one.
+    const channel = sb && myGroupId ? sb.channel("g:" + myGroupId + ":e:" + video.id, {
       config: {
+        private: true,
         broadcast: { self: false },
         presence: { key: myClientId }
       }
@@ -1197,7 +1205,7 @@
     joinLobby(video.id);
 
     let syncOffline = false;
-    if (!sb) {
+    if (!sb || !myGroupId) {
       syncOffline = true;
       setStatus("Live sync and chat are unavailable right now — you can still watch", true);
     }
@@ -1296,17 +1304,20 @@
       liveIndicator.className = othersCount > 0 ? "live" : "";
     });
 
-    channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        if (syncOffline) {
-          syncOffline = false;
-          clearStatus();
+    // join once the account's token is known to the realtime connection (private channel)
+    (sb ? realtimeAuthReady(sb) : Promise.resolve()).then(() => {
+      channel.subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          if (syncOffline) {
+            syncOffline = false;
+            clearStatus();
+          }
+          await channel.track({ name: myName });
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          syncOffline = true;
+          setStatus("Can't reach the sync service right now — playback isn't being shared", true);
         }
-        await channel.track({ name: myName });
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        syncOffline = true;
-        setStatus("Can't reach the sync service right now — playback isn't being shared", true);
-      }
+      });
     });
 
     function sendPlayback(action) {
