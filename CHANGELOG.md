@@ -31,7 +31,7 @@ The current version number lives in `common.js` (the `APP_VERSION` variable) and
 - `20261219000000_backup_legacy_tables.sql` copies `progress` and `messages` into `backup_progress_20261219` / `backup_messages_20261219` (not readable through the API). Nothing is deleted or changed.
 - `20261219000100_groups_and_auth.sql` only adds new objects, so the live `main` site keeps working until the merge.
 - At merge time run `supabase/manual/lock_legacy_tables.sql` (closes the old open tables; data stays) and turn off "Allow public access" in Realtime settings.
-- Old chat messages are not copied into any group (their senders are old browser ids that can't be matched to accounts). Old progress can optionally be copied into one group with `supabase/manual/import_legacy_progress_into_group.sql`.
+- Old progress can optionally be copied into one group with `supabase/manual/import_legacy_progress_into_group.sql`; old chat with `supabase/manual/import_legacy_chat_into_group.sql` (you list which old sender is which username; edits, deletes and reactions are re-pointed to the new ids; running it twice adds nothing).
 
 ## [3.17.0]
 

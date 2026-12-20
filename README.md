@@ -60,7 +60,7 @@ Nothing in these files deletes or changes the old tables, so the previous versio
 ## Upgrading from 3.x (shared progress/chat, no accounts)
 
 1. Run the two migration files (Step 2). The old site keeps working.
-2. Test the new version (e.g. on the `feature/groups` branch). Create your group, and optionally copy the old progress into it with `supabase/manual/import_legacy_progress_into_group.sql` (old chat can't be assigned to accounts and stays in the old table and in the backup).
+2. Test the new version (e.g. on the `feature/groups` branch). Create your group, and optionally copy the old progress into it with `supabase/manual/import_legacy_progress_into_group.sql` and the old chat with `supabase/manual/import_legacy_chat_into_group.sql` (instructions at the top of that file).
 3. When you merge to `main`, run `supabase/manual/lock_legacy_tables.sql` so the old open tables can't be read by the public, and switch off "Allow public access" in Realtime settings. The old data is kept, not deleted.
 
 ## Step 3: Find the values you need for the code
