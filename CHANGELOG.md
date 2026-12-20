@@ -8,10 +8,35 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
-## [3.17.0+christmas]
+## [4.0.0+christmas]
 
 ### Changed
-- Temporary Christmas theme (branch `Christmas` only): pine/red/green palette, falling snow, string lights, a sleigh, tree-and-gift hero, tree favicon and app icons. No code version bump; the badge adds `+christmas`.
+- Temporary Christmas theme (branch `Christmas` only): pine/red/green palette, falling snow, string lights, a sleigh, tree-and-gift hero, tree favicon and app icons. Branch `Christmas` is `main` (4.0.0) plus this theme; no code version bump; the badge adds `+christmas`.
+
+## [4.0.0]
+
+**Breaking:** the site now needs an account and a group. Progress and chat are stored per group in new tables, so the old shared `progress` / `messages` data is no longer shown (it is kept, see Migration). Needs the new SQL in `supabase/migrations/` and two dashboard settings (see README, "Accounts and groups").
+
+### Added
+- **Accounts:** register / log in on `auth.html` with a username + password. Usernames are 3–20 letters, numbers or underscores and unique ignoring case. Supabase Auth stores the (hashed) password; the username is mapped to a fixed, never-emailed login address (`<lowercase username>@AUTH_EMAIL_DOMAIN`, set in `supabase-config.js`), so no Edge Function and no secret key is needed. Sessions are kept in the browser and renewed automatically; log out from `group.html`.
+- **Two-person groups** (`group.html`): create a group to get an 8-character invitation code, or join with a code. A user is in at most one group; a group has at most two members; each code works once. Membership lives in the database (`group_members`), so both people land in their group again on every login. The page shows both usernames, the code while a seat is free (with Copy), and **Leave group** (with confirmation; when the last member leaves, the group and its data are deleted).
+- **Group-scoped data:** progress (`group_course_progress`, primary key `group_id + video_id`) and chat (`chat_messages`, with `group_id` and the sender's user id) are private to the group. Progress only ever moves forward on the server, so a stale tab cannot lower what the friend reached.
+- **Live progress:** the home page follows progress changes of your group (Realtime `postgres_changes`, restricted by RLS) without a refresh.
+- **Security (database level):** row level security on every new table; membership changes only through `SECURITY DEFINER` functions (`create_group`, `join_group`, `leave_group`, `my_group_info`); a trigger refuses a third member even for direct inserts; concurrent joins are serialized with row locks; the displayed chat name comes from the profile, not from the client; messages cannot be edited or deleted by clients (edits/deletes stay `[edit]`/`[del]` messages).
+- **Private realtime channels:** playback sync, presence, chat broadcast, reactions and the lobby now use `private` channels named `g:<group id>:e:<episode>` / `g:<group id>:lobby`, authorized by RLS policies on `realtime.messages`. Another group on the same episode is on a different channel and cannot join this one.
+- `supabase/migrations/` (backup of the old tables, then the new schema), `supabase/manual/` (lock the old tables at merge time; optional import of old progress into one group), `supabase/tests/` (database security tests), `tests/` (browser smoke test).
+
+### Changed
+- The name field is gone: your username is your name. The home page header shows it as a pill that opens the group page.
+- `index.html` and `room.html` send you to `auth.html` (not signed in) or `group.html` (no group yet). If the service can't be reached, a signed-in device keeps working from a saved copy of the account (browse and watch alone, with the usual notices).
+- Progress saved on the device while the service is down is now kept per group (`watchtogether_pending_progress:<group id>`).
+- `sw.js` also caches `auth.html` and `group.html`.
+
+### Migration
+- `20261219000000_backup_legacy_tables.sql` copies `progress` and `messages` into `backup_progress_20261219` / `backup_messages_20261219` (not readable through the API). Nothing is deleted or changed.
+- `20261219000100_groups_and_auth.sql` only adds new objects, so the live `main` site keeps working until the merge.
+- At merge time run `supabase/manual/lock_legacy_tables.sql` (closes the old open tables; data stays) and turn off "Allow public access" in Realtime settings.
+- Old progress can optionally be copied into one group with `supabase/manual/import_legacy_progress_into_group.sql`; old chat with `supabase/manual/import_legacy_chat_into_group.sql` (you list which old sender is which username; edits, deletes and reactions are re-pointed to the new ids; running it twice adds nothing).
 
 ## [3.17.0]
 

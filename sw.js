@@ -14,6 +14,8 @@ const PRECACHE = [
   "./",
   "index.html",
   "room.html",
+  "auth.html",
+  "group.html",
   "style.css",
   "christmas.css",
   "christmas.js",

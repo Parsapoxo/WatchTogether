@@ -24,6 +24,19 @@
 
 const RELEASES = [
   {
+    version: "4.0.0",
+    date: "2026-12-19T20:00:00Z",
+    title: "Accounts and private groups",
+    items: [
+      { type: "new", text: "Sign up with a username and password. You stay logged in on this device until you log out." },
+      { type: "new", text: "Every group is just two people. Create a group, send the invitation code to your friend, and they join with it." },
+      { type: "new", text: "Your group stays your group: log in any day and you are back with your friend, no code needed again." },
+      { type: "improved", text: "Progress, chat and play/pause/seek sync are now private to your group, even when other groups watch the same episode." },
+      { type: "improved", text: "The percentages on the home page update by themselves when your friend keeps watching." },
+      { type: "new", text: "Leave a group from the new group page (it asks to confirm first)." }
+    ]
+  },
+  {
     version: "3.17.0",
     date: "2026-12-14T12:00:00Z",
     title: "Progress is kept offline",

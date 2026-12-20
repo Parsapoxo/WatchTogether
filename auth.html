@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Together – Sign in</title>
+  <link rel="icon" href="assets/favicon-christmas.ico" sizes="32x32" />
+  <link rel="icon" href="assets/favicon-christmas.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon-christmas.png" />
+  <meta name="theme-color" content="#0b1a14" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="christmas.css" />
+</head>
+<body class="home-page auth-page">
+
+  <header class="home-header">
+    <a class="brandbar" href="index.html" title="Home" aria-label="Watch Together – home">
+      <svg class="lamps" viewBox="0 0 46 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line class="link-line" x1="14" y1="10" x2="32" y2="10" stroke="#9db5a9" stroke-width="1"/>
+        <circle class="halo" cx="8" cy="10" r="7" fill="#e8495a" fill-opacity="0.16"/>
+        <circle class="bulb" cx="8" cy="10" r="3.4" fill="#e8495a"/>
+        <circle class="halo right" cx="38" cy="10" r="7" fill="#4fc38a" fill-opacity="0.16"/>
+        <circle class="bulb right" cx="38" cy="10" r="3.4" fill="#4fc38a"/>
+      </svg>
+      <div>
+        <div class="brand-name">Together <span class="version-badge" id="versionBadge"></span></div>
+      </div>
+    </a>
+
+  </header>
+
+  <main class="auth-wrap">
+    <section class="glass-card auth-card rise" style="--d:.05s">
+      <div class="auth-tabs" role="tablist" aria-label="Sign in or create an account">
+        <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
+        <button type="button" role="tab" id="tabRegister" aria-selected="false">Create account</button>
+      </div>
+
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="auth-sub" id="authSub">Log in to get back to your group and your courses.</p>
+
+      <div class="notice" id="authNotice" hidden></div>
+
+      <form id="authForm" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input id="username" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="password" type="password" maxlength="72" autocomplete="current-password" />
+        </label>
+        <label class="field" id="confirmField" hidden>
+          <span>Repeat password</span>
+          <input id="password2" type="password" maxlength="72" autocomplete="new-password" />
+        </label>
+        <p class="field-hint" id="fieldHint" hidden>3–20 letters, numbers or underscores. Usernames are not case-sensitive.</p>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <button class="btn btn-primary btn-glow" id="submitBtn" type="submit">Log in</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(window.location.search);
+    const nextPage = safeNextPage(params.get("next"), "index.html");
+    let mode = location.hash === "#register" ? "register" : "login";
+
+    applyVersionBadge();
+
+    // already signed in on this device: go straight on (the next page checks the session for real)
+    (function () {
+      const a = readAccount();
+      if (a) location.replace(a.groupId ? nextPage : "group.html?next=" + encodeURIComponent(nextPage));
+    })();
+
+    if (!initSupabase()) {
+      const n = $("authNotice");
+      n.hidden = false;
+      n.innerHTML = "<strong>Can’t load the sign-in service.</strong> It may be blocked on this connection. Try a VPN, then reload.";
+    }
+
+    function showError(msg) {
+      const el = $("formError");
+      el.textContent = msg || "";
+      el.hidden = !msg;
+    }
+
+    function setMode(m, focus) {
+      mode = m;
+      const reg = m === "register";
+      $("tabLogin").setAttribute("aria-selected", String(!reg));
+      $("tabRegister").setAttribute("aria-selected", String(reg));
+      $("authTitle").textContent = reg ? "Create your account" : "Welcome back";
+      $("authSub").textContent = reg
+        ? "Pick a username and a password. Then create a group with your friend (or join theirs)."
+        : "Log in to get back to your group and your courses.";
+      $("confirmField").hidden = !reg;
+      $("fieldHint").hidden = !reg;
+      $("submitBtn").textContent = reg ? "Create account" : "Log in";
+      $("password").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+      showError("");
+      try { history.replaceState(null, "", location.pathname + location.search + (reg ? "#register" : "")); } catch (e) {}
+      if (focus) $("username").focus();
+    }
+    $("tabLogin").addEventListener("click", () => setMode("login", true));
+    $("tabRegister").addEventListener("click", () => setMode("register", true));
+    setMode(mode, false);
+
+    $("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = $("username").value.trim();
+      const password = $("password").value;
+      showError("");
+      const uErr = validateUsername(username);
+      if (uErr) return showError(uErr);
+      if (mode === "register") {
+        const pErr = validatePassword(password);
+        if (pErr) return showError(pErr);
+        if (password !== $("password2").value) return showError("The two passwords don’t match.");
+      } else if (!password) {
+        return showError("Enter your password.");
+      }
+
+      const btn = $("submitBtn");
+      btn.disabled = true;
+      btn.textContent = mode === "register" ? "Creating…" : "Logging in…";
+      try {
+        const account = mode === "register" ? await accountSignUp(username, password) : await accountSignIn(username, password);
+        location.replace(account && account.groupId ? nextPage : "group.html?next=" + encodeURIComponent(nextPage));
+      } catch (err) {
+        console.error("Sign-in failed:", err);
+        showError(friendlyError(err));
+        btn.disabled = false;
+        btn.textContent = mode === "register" ? "Create account" : "Log in";
+      }
+    });
+  </script>
+  <script src="christmas.js"></script>
+</body>
+</html>
