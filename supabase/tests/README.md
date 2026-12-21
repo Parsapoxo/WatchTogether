@@ -5,7 +5,7 @@ PostgreSQL that has small stand-ins for Supabase's `auth` and `realtime` schemas
 (`stub_supabase.sql`), then act as different users and check what row level security allows.
 
 They cover: group isolation (progress, chat, Realtime topics), shared progress inside a group,
-private chat, the two-member limit (including 8 simultaneous joins), one-time invitation codes,
+private chat, the four-member limit (including 8 simultaneous joins), invitation codes,
 one-group-per-user, direct-write attempts, leaving a group, and the legacy-table lock.
 
 Not covered: Supabase Auth itself and the real Realtime server (they only exist on Supabase).

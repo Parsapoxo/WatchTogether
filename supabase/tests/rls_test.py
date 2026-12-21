@@ -61,13 +61,19 @@ _, err = run(None, "select join_group(%s)", (codeA,), role="anon")
 check("anon cannot call join_group", err is not None)
 r, err = run(U["Sobhan"], "select join_group(%s)", ("  " + codeA.lower() + " ",))
 check("Sobhan joins A (code trimmed/case-insensitive)", err is None and r[0][0] == gA, str(err))
-_, err = run(U["Akbar"], "select join_group(%s)", (codeA,))
-check("used invitation code cannot be reused", err and "invalid_code" in err, str(err))
-r,_ = run(U["Parsa"], "select count(*) from group_members")
-check("group A has exactly 2 members", r == [(2,)])
-r,_ = run(U["Parsa"], "select my_group_info()")
-info = r[0][0]
-check("group info shows both usernames and no code once full", [m["username"] for m in info["members"]] == ["Parsa","Sobhan"] and info["invite_code"] is None, str(info))
+extra = [signup("Third"), signup("Fourth"), signup("Fifth")]
+for u in extra[:2]:
+    _, err = run(u, "select join_group(%s)", (codeA,))
+    check("3rd/4th member joins with the same code", err is None, str(err))
+_, err = run(extra[2], "select join_group(%s)", (codeA,))
+check("a 5th member is told the group is full", err and "group_full" in err, str(err))
+info = run(U["Parsa"], "select my_group_info()")[0][0][0]
+check("four members and no open code once full", len(info["members"]) == 4 and info["invite_code"] is None, str(info))
+run(extra[0], "select leave_group()")
+code2 = run(U["Parsa"], "select my_group_info()")[0][0][0]["invite_code"]
+_, err = run(extra[2], "select join_group(%s)", (code2,))
+check("a seat freed by leaving can be taken", err is None, str(err))
+run(extra[2], "select leave_group()"); run(extra[1], "select leave_group()")
 r, err = run(U["Akbar"], "select create_group()")
 gB = r[0][0]["group_id"]; codeB = r[0][0]["invite_code"]
 r, err = run(U["Friend"], "select join_group(%s)", (codeB,))
@@ -179,12 +185,12 @@ def attempt(u):
 ts = [threading.Thread(target=attempt, args=(u,)) for u in users]
 [t.start() for t in ts]; [t.join() for t in ts]
 ok = [o for o in outcomes if o[1] is None]
-check("8 simultaneous joins with the same code: exactly one succeeds", len(ok) == 1, str(outcomes))
-check("group still has exactly 2 members after the race", admin("select count(*) from group_members where group_id=%s", (gC,)) == [(2,)])
+check("8 simultaneous joins with the same code: exactly three succeed", len(ok) == 3, str(outcomes))
+check("group still has exactly 4 members after the race", admin("select count(*) from group_members where group_id=%s", (gC,)) == [(4,)])
 try:
     admin("insert into group_members(user_id, group_id) values (%s,%s)", (U["Mallory"], gC)); full = False
 except Exception as e: full = "group_full" in str(e)
-check("trigger blocks a 3rd member even on a direct (superuser) insert", full)
+check("trigger blocks a 5th member even on a direct (superuser) insert", full)
 
 # ---------- leaving ----------
 r,_ = run(U["Akbar"], "select leave_group()")

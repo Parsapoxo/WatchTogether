@@ -8,6 +8,20 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.2.0]
+
+Groups hold up to four people. **Run `supabase/migrations/20261221000000_four_member_groups.sql`** in the SQL Editor; until then the database still refuses a third member.
+
+### Added
+- Four-person groups: one invitation code works until the group is full; a full group answers "already full". Existing pairs get a new code from the migration.
+- Late joiners and refreshed pages ask the others for the current time, play state and speed. If autoplay is blocked, pressing play re-syncs.
+- The watch page shows how many are there (for example 3/4); the dashboard shows every member's presence and free seats.
+
+### Fixed
+- Buffering is tracked per person, so playback resumes only when nobody is still loading.
+- A remote seek is no longer echoed back to the others.
+- Leaving a group replaces the open invitation code.
+
 ## [4.1.0]
 
 New feature, nothing breaks. Needs one more SQL file (`supabase/migrations/20261220000000_group_dashboard.sql`, see README step 2). Until it is run, the group page still works (header, statistics, courses, invitation, leaving) and says that name/pictures/notes/activity need the update.

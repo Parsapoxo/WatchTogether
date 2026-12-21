@@ -1,11 +1,11 @@
 # Together
 
-A site where you and a friend watch a video at the same time — when one of you pauses/plays/seeks, the same thing happens for the other. Anyone can register; every pair of friends has its own private **group** with its own progress and chat.
+A site where you and a friend watch a video at the same time — when one of you pauses/plays/seeks, the same thing happens for the others. Anyone can register; friends form private **groups** of up to four with its own progress and chat.
 
 ## How it works
 
 - Videos aren't uploaded to the site; only their direct links (in `videos.js`) are used.
-- You sign in with a username and password and belong to exactly one two-person group (see "Accounts and groups" below). Everything private — progress, chat, playback sync, who is online — belongs to the group and is invisible to other groups, even when they watch the same episode.
+- You sign in with a username and password and belong to exactly one group of up to four people (see "Accounts and groups" below). Everything private — progress, chat, playback sync, who is online — belongs to the group and is invisible to other groups, even when they watch the same episode.
 - Each episode is its own always-on space inside your group — like a voice channel in Discord. There's no "create a room" step: you just pick an episode and go. If your friend picks the same episode, you're automatically in sync together there; different episodes stay completely independent.
 - Everything is organised as **Course → Section → Episode** (for example Python → Beginner → 1 - Installing Python). The home page shows the courses (each with its logo and a progress ring), a course opens into its sections, and a section opens into its episodes.
 - To pass playback messages between the two browsers instantly, this uses **Supabase Realtime** — a free service that works from anywhere without a VPN.
@@ -38,6 +38,7 @@ All SQL lives in `supabase/migrations/`. In the dashboard open **SQL Editor** an
 2. `20261219000100_groups_and_auth.sql` — creates `profiles`, `watch_groups`, `group_members`, `group_invitations`, `group_course_progress`, `chat_messages`, the group functions, all row level security policies and the Realtime authorization policies.
 
 3. `20261220000000_group_dashboard.sql` — (4.1.0) group name and pictures, the private `avatars` storage bucket, shared notes, the activity log, invitation regenerate/revoke and the `group_dashboard()` function. Additive only; the site keeps working without it, but the dashboard's name, pictures, notes and activity stay off until it is run.
+4. `20261221000000_four_member_groups.sql` — (4.2.0) raises the group size to four. Changes functions only.
 
 Nothing in these files deletes or changes the old tables, so the previous version of the site keeps working until you switch over (see "Upgrading from 3.x" below).
 
@@ -53,12 +54,12 @@ Nothing in these files deletes or changes the old tables, so the previous versio
 **How it works:**
 
 - Register on the login page (`auth.html`): username (3–20 letters, numbers, underscores; not case-sensitive) + password (8–72 characters). Supabase Auth stores the hashed password. The username becomes a login address `<lowercase username>@users.watchtogether.app` (`AUTH_EMAIL_DOMAIN` in `supabase-config.js`; it is never emailed, and must not be changed once people have registered).
-- Then on the group page (`group.html`): **Create group** gives an 8-character invitation code for your friend; **Join group** takes a code. A group holds exactly two people, a person can be in only one group, and a code works once. The membership is in the database, so next time you just log in and are back in your group.
+- Then on the group page (`group.html`): **Create group** gives an 8-character invitation code for your friend; **Join group** takes a code. A group holds up to four people, a person can be in only one group, and a code works until the group is full. Joining or refreshing during a video syncs you to the others. The membership is in the database, so next time you just log in and are back in your group.
 - Anything about membership goes through database functions (`create_group`, `join_group`, `leave_group`, `my_group_info`); the browser cannot edit membership tables directly. Progress and chat rows carry the group id, and row level security only shows a group its own rows. Realtime channels are named `g:<group id>:...` and are private, so only members can join them.
-- **Group dashboard** (`group.html`): overview with statistics and the next episode, your courses, an activity feed, shared notes, and settings (group name and picture, your picture, invitation code copy/regenerate/revoke, leave group). Statistics come only from your group's real progress rows; watching time counts episodes whose length was saved while watching (progress × length). Activity is written by database triggers, so it only covers what happens after the 4.1.0 SQL is installed. Notes can be read by both members; each person edits/deletes only their own. Pictures are stored privately (bucket `avatars`) and shown with short-lived links. "Online" is shown only while your friend really has the site open.
-- If a group's last member leaves, the group and its progress/chat are deleted. If one of two leaves, the other keeps everything and gets a new invitation code.
+- **Group dashboard** (`group.html`): overview with statistics and the next episode, your courses, an activity feed, shared notes, and settings (group name and picture, your picture, invitation code copy/regenerate/revoke, leave group). Statistics come only from your group's real progress rows; watching time counts episodes whose length was saved while watching (progress × length). Activity is written by database triggers, so it only covers what happens after the 4.1.0 SQL is installed. Notes can be read by all members; each person edits/deletes only their own. Pictures are stored privately (bucket `avatars`) and shown with short-lived links. "Online" is shown only while your friend really has the site open.
+- If a group's last member leaves, the group and its progress/chat are deleted. If someone leaves, the others keep everything and get a new invitation code.
 
-**Database tests:** `supabase/tests/` (RLS, isolation, limits, concurrency — run against a throw-away PostgreSQL). Browser smoke test: `tests/frontend-smoke.test.js` (see its header).
+**Database tests:** `supabase/tests/` (RLS, isolation, limits, concurrency — run against a throw-away PostgreSQL). Browser smoke tests: `tests/frontend-smoke.test.js` and `tests/room-sync.test.js` (four viewers).
 
 ## Upgrading from 3.x (shared progress/chat, no accounts)
 

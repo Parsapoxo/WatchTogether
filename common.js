@@ -1,6 +1,7 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "4.1.0";
+const APP_VERSION = "4.2.0";
+const MAX_MEMBERS = 4; // group size; the database enforces the same number
 
 let _sbClient = null;
 
@@ -103,9 +104,9 @@ function friendlyError(err) {
   if (msg.includes("over_request_rate_limit") || msg.includes("rate limit") || msg.includes("too many")) return "Too many attempts. Please wait a minute and try again.";
   if (msg.includes("email_confirmation_on")) return "Sign-up is not fully set up yet (email confirmation must be turned off in Supabase).";
   if (msg.includes("email_address_invalid") || msg.includes("invalid email")) return "Sign-up is not set up correctly yet (see README, “Accounts”).";
-  if (msg.includes("invalid_code")) return "That code isn’t valid. It may have been used already — ask your friend for a new one.";
+  if (msg.includes("invalid_code")) return "That code isn’t valid. It may have been used already — ask your group for a new one.";
   if (msg.includes("already_in_group")) return "You are already in a group.";
-  if (msg.includes("group_full")) return "That group is already full.";
+  if (msg.includes("group_full")) return "That group is already full (" + MAX_MEMBERS + "/" + MAX_MEMBERS + " members).";
   if (msg.includes("not_in_group")) return "You are not in a group.";
   if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("timed out") || msg.includes("service_unavailable") || msg.includes("fetch")) {
     return "Can’t reach the service right now (it may be blocked on this connection — try a VPN).";

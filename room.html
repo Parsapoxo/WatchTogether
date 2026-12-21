@@ -209,7 +209,12 @@
 
     let applyingRemote = false;
     let localBuffering = false;
-    let peerBuffering = false;
+    const waitingFor = new Set(); // ids of the others who are buffering right now
+    let synced = false;      // true once we know where the others are (or nobody answered)
+    let needCatchUp = false; // the browser blocked autoplay: the next play press re-syncs
+    let joining = false;     // just joined a running video: don't make everyone wait for us
+    let remoteSeek = false;  // the next "seeked" comes from someone else, don't echo it
+    let syncTimer;
     const SEEK_TOLERANCE = 1.2; // seconds - below this gap, no need to re-sync
 
     function showToast(msg) {
@@ -285,11 +290,13 @@
     });
 
     seekRange.addEventListener("change", () => {
+      needCatchUp = false; remoteSeek = false;
       player.currentTime = parseFloat(seekRange.value);
       isScrubbing = false;
     });
 
     function togglePlay() {
+      if (needCatchUp) { player.play().catch(() => {}); requestState(); return; }
       if (player.paused) player.play().catch(() => {});
       else player.pause();
     }
@@ -328,7 +335,7 @@
       fullscreenBtn.innerHTML = document.fullscreenElement ? ICONS.shrink : ICONS.expand;
     });
 
-    // --- playback speed (shared with your friend, so you stay in sync) ---
+    // --- playback speed (shared with the group, so you stay in sync) ---
     const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
     function speedLabel(rate) {
@@ -346,13 +353,13 @@
       speedMenu.hidden = true;
     }
 
-    // fromRemote = true when your friend changed it (so we don't send it back)
+    // fromRemote = true when someone else changed it (so we don't send it back)
     function setSpeed(rate, fromRemote) {
       if (!isFinite(rate) || rate < 0.25 || rate > 4) return;
       if (player.playbackRate === rate) return;
       player.playbackRate = rate;
       paintSpeed();
-      if (fromRemote) setStatus("Your friend set the speed to " + speedLabel(rate));
+      if (fromRemote) setStatus("Speed set to " + speedLabel(rate));
       else channel.send({ type: "broadcast", event: "rate", payload: { rate: rate } });
     }
 
@@ -1134,7 +1141,7 @@
     });
 
     // ===================== picture-in-picture =====================
-    // Play/pause in the floating window is still shared with your friend (it is the same video).
+    // Play/pause in the floating window is still shared with the group (it is the same video).
     if (!document.pictureInPictureEnabled || typeof player.requestPictureInPicture !== "function") {
       pipBtn.hidden = true;
     }
@@ -1201,7 +1208,7 @@
       }
     }) : offlineChannel;
 
-    // let the home page show your friend what you are watching
+    // let the home page show the group what you are watching
     joinLobby(video.id);
 
     let syncOffline = false;
@@ -1210,29 +1217,90 @@
       setStatus("Live sync and chat are unavailable right now — you can still watch", true);
     }
 
+    function remoteApply(fn) {
+      applyingRemote = true;
+      fn();
+      setTimeout(() => { applyingRemote = false; }, 400);
+    }
+
+    function seekFromRemote(time) {
+      if (typeof time !== "number" || Math.abs(player.currentTime - time) <= SEEK_TOLERANCE) return;
+      if (player.readyState > 0) remoteSeek = true;
+      player.currentTime = time;
+    }
+
+    function playFromRemote() {
+      const p = player.play();
+      if (p) p.catch(() => {
+        needCatchUp = true;
+        setStatus("Press play to join the others", true);
+      });
+    }
+
+    // ask the others where they are (after joining, refreshing or reconnecting)
+    function requestState() {
+      synced = false;
+      channel.send({ type: "broadcast", event: "hello", payload: { from: myClientId } });
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { synced = true; needCatchUp = false; }, 2500);
+    }
+
+    channel.on("broadcast", { event: "hello" }, (msg) => {
+      if (!synced || needCatchUp) return;
+      const waiting = Array.from(waitingFor);
+      if (localBuffering) waiting.push(myClientId);
+      channel.send({ type: "broadcast", event: "state", payload: {
+        to: msg.payload.from, time: player.currentTime, rate: player.playbackRate,
+        playing: !player.paused, waiting: waiting
+      } });
+    });
+
+    channel.on("broadcast", { event: "state" }, (msg) => {
+      const p = msg.payload;
+      if (p.to !== myClientId || synced) return; // only the first answer counts
+      synced = true;
+      needCatchUp = false;
+      clearTimeout(syncTimer);
+      clearStatus();
+      waitingFor.clear();
+      (p.waiting || []).forEach((id) => { if (id !== myClientId) waitingFor.add(id); });
+      joining = p.playing;
+      const received = Date.now();
+      const apply = () => remoteApply(() => {
+        seekFromRemote(p.time + (p.playing ? (Date.now() - received) / 1000 : 0));
+        if (typeof p.rate === "number") setSpeed(p.rate, true);
+        if (p.playing && !waitingFor.size) playFromRemote();
+        else player.pause();
+      });
+      if (player.readyState > 0) apply();
+      else player.addEventListener("loadedmetadata", apply, { once: true });
+    });
+
     channel.on("broadcast", { event: "playback" }, (msg) => {
       const p = msg.payload;
-      applyingRemote = true;
+      const who = p.name || "Someone";
+      synced = true;
+      clearTimeout(syncTimer);
       flashSynced();
+      remoteApply(() => {
+        seekFromRemote(p.time);
 
-      if (Math.abs(player.currentTime - p.time) > SEEK_TOLERANCE) {
-        player.currentTime = p.time;
-      }
+        // same speed as the others (also covers someone who joined after it was changed)
+        if (typeof p.rate === "number") setSpeed(p.rate, true);
 
-      // same speed as your friend (also covers someone who joined after it was changed)
-      if (typeof p.rate === "number") setSpeed(p.rate, true);
-
-      if (p.action === "play") {
-        player.play().catch(() => {});
-        setStatus("Your friend hit play");
-      } else if (p.action === "pause") {
-        player.pause();
-        setStatus("Your friend paused");
-      } else if (p.action === "seek") {
-        setStatus("Your friend jumped to a new spot");
-      }
-
-      setTimeout(() => { applyingRemote = false; }, 400);
+        if (p.action === "play") {
+          waitingFor.clear();
+          setStatus(who + " hit play");
+          playFromRemote();
+        } else if (p.action === "pause") {
+          waitingFor.clear();
+          needCatchUp = false;
+          player.pause();
+          setStatus(who + " paused");
+        } else if (p.action === "seek") {
+          setStatus(who + " jumped to a new spot");
+        }
+      });
     });
 
     channel.on("broadcast", { event: "rate" }, (msg) => {
@@ -1240,24 +1308,20 @@
     });
 
     channel.on("broadcast", { event: "buffering" }, (msg) => {
-      if (msg.payload.state === "start") {
-        peerBuffering = true;
-        if (!player.paused) {
-          applyingRemote = true;
-          player.pause();
-          setTimeout(() => { applyingRemote = false; }, 400);
-        }
-        setStatus("Your friend's connection is catching up — waiting for them…", true);
+      const p = msg.payload;
+      if (p.state === "start") {
+        waitingFor.add(p.id);
+        if (!player.paused) remoteApply(() => player.pause());
+        setStatus((p.name || "Someone") + "’s connection is catching up — waiting…", true);
       } else {
-        peerBuffering = false;
-        applyingRemote = true;
+        // ignore it if someone has pressed play or pause since
+        if (!waitingFor.delete(p.id) || waitingFor.size) return;
         flashSynced();
-        if (typeof msg.payload.time === "number" && Math.abs(player.currentTime - msg.payload.time) > SEEK_TOLERANCE) {
-          player.currentTime = msg.payload.time;
-        }
-        player.play().catch(() => {});
+        remoteApply(() => {
+          seekFromRemote(p.time);
+          if (!localBuffering) playFromRemote();
+        });
         setStatus("Back in sync");
-        setTimeout(() => { applyingRemote = false; }, 400);
       }
     });
 
@@ -1284,10 +1348,10 @@
       peopleList.innerHTML = "";
       const ids = Object.keys(state);
       const othersCount = ids.length - 1;
-      if (othersCount === 0 && peerBuffering) {
-        peerBuffering = false;
-        clearStatus();
-      }
+      // someone who left can't keep the others waiting
+      let dropped = false;
+      waitingFor.forEach((id) => { if (!state[id]) dropped = waitingFor.delete(id) || dropped; });
+      if (dropped && !waitingFor.size) clearStatus();
 
       ids.forEach((id) => {
         const info = state[id][0];
@@ -1300,7 +1364,7 @@
         peopleList.appendChild(chip);
       });
 
-      liveIndicator.textContent = othersCount > 0 ? "Your friend is here ●" : "Watching alone for now";
+      liveIndicator.textContent = othersCount > 0 ? ids.length + "/" + MAX_MEMBERS + " watching ●" : "Watching alone for now";
       liveIndicator.className = othersCount > 0 ? "live" : "";
     });
 
@@ -1312,6 +1376,7 @@
             syncOffline = false;
             clearStatus();
           }
+          requestState();
           await channel.track({ name: myName });
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           syncOffline = true;
@@ -1321,33 +1386,41 @@
     });
 
     function sendPlayback(action) {
-      if (applyingRemote) return;
+      if (applyingRemote || !synced || needCatchUp) return;
       channel.send({
         type: "broadcast",
         event: "playback",
-        payload: { action: action, time: player.currentTime, rate: player.playbackRate }
+        payload: { action: action, name: myName, time: player.currentTime, rate: player.playbackRate }
       });
     }
 
     player.addEventListener("play", () => sendPlayback("play"));
     player.addEventListener("pause", () => sendPlayback("pause"));
-    player.addEventListener("seeked", () => sendPlayback("seek"));
+    player.addEventListener("seeked", () => {
+      if (remoteSeek) { remoteSeek = false; return; }
+      sendPlayback("seek");
+    });
 
     // when playback stalls waiting for data, tell your friend to pause and wait
     // instead of drifting ahead — avoids the jarring big "catch-up jump" later
     player.addEventListener("waiting", () => {
-      if (applyingRemote || localBuffering) return;
+      if (applyingRemote || localBuffering || joining || needCatchUp) return;
       localBuffering = true;
       setStatus("Buffering — waiting for your connection…", true);
-      channel.send({ type: "broadcast", event: "buffering", payload: { state: "start" } });
+      channel.send({ type: "broadcast", event: "buffering", payload: { state: "start", id: myClientId, name: myName } });
     });
 
-    player.addEventListener("playing", () => {
+    function bufferingDone() {
+      joining = false;
       if (!localBuffering) return;
       localBuffering = false;
       clearStatus();
-      channel.send({ type: "broadcast", event: "buffering", payload: { state: "end", time: player.currentTime } });
-    });
+      channel.send({ type: "broadcast", event: "buffering", payload: { state: "end", id: myClientId, time: player.currentTime } });
+      if (waitingFor.size && !player.paused) remoteApply(() => player.pause());
+    }
+    player.addEventListener("playing", bufferingDone);
+    // "playing" never fires if someone paused us while we were still loading
+    player.addEventListener("canplay", () => { if (player.paused) bufferingDone(); });
 
     // when a video truly finishes, mark it as fully watched (avoids rounding gaps
     // between the last timeupdate and the real end of the video)
@@ -1356,7 +1429,7 @@
       saveSharedProgress(video.id, 1, player.duration);
     });
 
-    // --- save watch progress, shared with your friend, so the home page can show it ---
+    // --- save watch progress, shared with the group, so the home page can show it ---
     let lastProgressSave = 0;
     function maybeSaveProgress(force) {
       if (!progressReady || !player.duration) return;

@@ -48,7 +48,7 @@ d = run(U["Sobhan"], "select group_dashboard()")[0][0][0]
 names = sorted(m["username"] for m in d["members"])
 check("both members see the same two usernames", names == ["Parsa", "Sobhan"], str(names))
 check("is_me is true only for the caller", [m["is_me"] for m in d["members"] if m["username"] == "Sobhan"] == [True])
-check("no invite code once the group is full", d["invite_code"] is None)
+check("invite code stays open while seats are free", bool(d["invite_code"]))
 check("dashboard of A does not leak group B", all(m["username"] in ("Parsa", "Sobhan") for m in d["members"]))
 
 # ---------- rename ----------
@@ -100,8 +100,12 @@ bucket = admin("select public, file_size_limit, allowed_mime_types from storage.
 check("avatar bucket is private, 1 MB, images only", bucket[0] is False and bucket[1] == 1048576 and set(bucket[2]) == {"image/webp", "image/jpeg", "image/png"}, str(bucket))
 
 # ---------- invitations ----------
+more = [signup("Extra1"), signup("Extra2")]
+for u in more:
+    run(u, "select join_group(%s)", (run(U["Akbar"], "select group_dashboard()->>'invite_code'")[0][0][0],))
 newCode = run(U["Akbar"], "select regenerate_invitation()")[1]
 check("regenerate is refused while the group is full", newCode is not None and "group_full" in newCode, str(newCode))
+for u in more: run(u, "select leave_group()")
 run(U["Friend"], "select leave_group()")
 c1 = run(U["Akbar"], "select group_dashboard()->>'invite_code'")[0][0][0]
 check("after a friend leaves the remaining member has a code", c1 is not None)
@@ -184,7 +188,7 @@ check("an impossible episode length is refused", err is not None)
 check("note creation shows up in the feed", ("Sobhan", "note_added") in kinds(U["Parsa"]))
 check("renaming shows up in the feed", ("Sobhan", "group_renamed") in kinds(U["Parsa"]))
 check("joining shows up in the feed", ("Sobhan", "member_joined") in kinds(U["Parsa"]) and ("Parsa", "group_created") in kinds(U["Parsa"]))
-check("group B's feed holds none of A's events", all(k[0] in ("Akbar", "Friend", "Loner") for k in kinds(U["Akbar"])), str(kinds(U["Akbar"])))
+check("group B's feed holds none of A's events", all(k[0] in ("Akbar", "Friend", "Loner", "Extra1", "Extra2") for k in kinds(U["Akbar"])), str(kinds(U["Akbar"])))
 check("a group sees only its own activity rows", run(U["Akbar"], "select count(*) from group_activity where group_id=%s", (gA,))[0] == [(0,)])
 check("B's feed shows the leave", ("Friend", "member_left") in kinds(U["Akbar"]), str(kinds(U["Akbar"])))
 check("activity survives the person leaving (name snapshot)", run(U["Akbar"], "select count(*) from group_activity where actor_name='Friend'")[0][0][0] >= 2)
