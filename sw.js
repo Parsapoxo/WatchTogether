@@ -18,6 +18,8 @@ const PRECACHE = [
   "group.html",
   "group.js",
   "group.css",
+  "achievements.js",
+  "achievements.css",
   "style.css",
   "christmas.css",
   "christmas.js",

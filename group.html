@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#0b1a14" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="achievements.css" />
   <link rel="stylesheet" href="group.css" />
   <link rel="stylesheet" href="christmas.css" />
 </head>
@@ -79,6 +80,7 @@
 
       <nav class="dash-nav rise" style="--d:.08s" role="tablist" aria-label="Group dashboard sections">
         <button type="button" role="tab" data-tab="overview" id="tab-overview" aria-controls="panel-overview">Overview</button>
+        <button type="button" role="tab" data-tab="achievements" id="tab-achievements" aria-controls="panel-achievements">Achievements</button>
         <button type="button" role="tab" data-tab="courses" id="tab-courses" aria-controls="panel-courses">Courses</button>
         <button type="button" role="tab" data-tab="activity" id="tab-activity" aria-controls="panel-activity">Activity</button>
         <button type="button" role="tab" data-tab="notes" id="tab-notes" aria-controls="panel-notes">Notes</button>
@@ -86,6 +88,7 @@
       </nav>
 
       <section class="dash-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+<div id="ach-recent"></div>
         <div class="dash-stats" id="statsBox"></div>
         <div class="dash-two">
           <div id="continueBox"></div>
@@ -96,6 +99,7 @@
         </div>
       </section>
 
+      <section id="panel-achievements" role="tabpanel" aria-labelledby="tab-achievements" hidden></section>
       <section class="dash-panel" id="panel-courses" role="tabpanel" aria-labelledby="tab-courses" hidden>
         <div class="dash-card-head plain"><h2>Your courses</h2><a class="btn btn-ghost btn-sm" href="index.html">Browse all courses</a></div>
         <div id="coursesBox"></div>
@@ -158,5 +162,6 @@
 
   <script src="group.js"></script>
   <script src="christmas.js"></script>
+  <script src="achievements.js"></script>
 </body>
 </html>

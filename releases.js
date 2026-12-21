@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.3.0",
+    date: "2026-12-22T12:00:00Z",
+    title: "Group achievements",
+    items: [
+      { type: "new", text: "Your group can now unlock badges by watching together. See the Achievements tab on the group page." },
+    ],
+  },
+  {
     version: "4.2.0",
     date: "2026-12-21T12:40:00Z",
     title: "Groups of four",

@@ -99,6 +99,10 @@ Everything the site can play is described in `videos.js`, and the comment at the
 3. Inside the watch page, "Previous"/"Next" (in the player's control bar) moves *you* to the next episode, without affecting your friend if they're somewhere else — just like switching voice channels.
 4. Use the chat sidebar next to the video, or the quick emoji reactions (👍 😂 ❤️ 😮 🔥 💡 💀) in the player, to react in real time — chat messages also pop up briefly over the video itself. To send a GIF, click the chat box, press Win + . (Windows) and pick one from the GIF tab; pasting a GIF or a Tenor/Giphy link works too.
 
+## Achievements
+
+Run `20261222000000_achievements.sql` once, then `supabase/achievement_catalog.sql`. **After adding videos** run `node tools/gen_catalog.js` and run the catalog SQL again. Days and night/early badges use Tehran time. Progress from before the update counts; watching offline does not count toward badges.
+
 ## Versioning
 
 This project follows **Semantic Versioning** (`MAJOR.MINOR.PATCH`). See `CHANGELOG.md` for what changed in each version, and the app version is shown next to the site name.

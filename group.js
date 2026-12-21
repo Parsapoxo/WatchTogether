@@ -10,7 +10,7 @@ const account = guardAccount(false);
 const params = new URLSearchParams(window.location.search);
 const nextPage = safeNextPage(params.get("next"), "index.html");
 const COMPLETE_AT = 0.995; // same as the home page, which shows 100% from here (and the database)
-const TABS = ["overview", "courses", "activity", "notes", "settings"];
+const TABS = ["overview", "achievements", "courses", "activity", "notes", "settings"];
 
 const state = {
   info: null,          // group_dashboard() result, or null when you have no group
