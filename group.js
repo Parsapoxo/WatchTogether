@@ -21,7 +21,7 @@ const state = {
   errors: {},          // per section: an error message, or ""
   setup: { activity: false, notes: false },
   urls: {},            // avatar path -> signed URL
-  friendHere: null,    // { name, videoId } while your friend has the site open
+  friendsHere: {},    // lowercase username -> { videoId } for members who have the site open
   tab: "overview"
 };
 let pollTimer = null;
@@ -470,7 +470,7 @@ function confirmDialog(opts) {
 function groupDisplayName() {
   const info = state.info;
   if (info.name) return info.name;
-  return info.members.length === 2 ? info.members.map((m) => m.username).join(" & ") : "Your group";
+  return info.members.length > 1 ? info.members.map((m) => m.username).join(" & ") : "Your group";
 }
 
 function renderHero() {
@@ -500,7 +500,7 @@ function renderHero() {
   main.append(titleRow);
   const bits = [];
   if (info.created_at) bits.push("Created " + fullDate(info.created_at));
-  bits.push(info.members.length === 2 ? "2 members" : "1 member · waiting for your friend");
+  bits.push(info.members.length + "/" + MAX_MEMBERS + " members");
   main.append(el("div", "dash-meta", bits.join("  ·  ")));
   const chips = el("div", "dash-members");
   chips.id = "heroMembers";
@@ -576,8 +576,9 @@ function renderMemberChips() {
     const name = el("div", "member-chip-name", m.username);
     if (m.is_me) name.append(el("span", "member-tag", "you"));
     txt.append(name);
-    if (!m.is_me && state.friendHere) {
-      const ep = state.friendHere.videoId ? VIDEO_LIST.find((v) => v.id === state.friendHere.videoId) : null;
+    const here = !m.is_me && state.friendsHere[m.username.toLowerCase()];
+    if (here) {
+      const ep = here.videoId ? VIDEO_LIST.find((v) => v.id === here.videoId) : null;
       const st = el("div", "member-presence online");
       st.append(el("span", "pdot"), ep ? "Watching " + episodeName(ep) : "Online now");
       txt.append(st);
@@ -585,10 +586,10 @@ function renderMemberChips() {
     chip.append(txt);
     box.append(chip);
   });
-  if (state.info.members.length < 2) {
+  if (state.info.members.length < MAX_MEMBERS) {
     const chip = el("div", "member-chip waiting");
     const ghost = el("span", "av av-md av-fallback", "?");
-    chip.append(ghost, el("div", "member-chip-name", "Waiting for your friend…"));
+    chip.append(ghost, el("div", "member-chip-name", "Free seat"));
     box.append(chip);
   }
 }
@@ -639,7 +640,7 @@ function renderStats() {
   if (!st.started.length) {
     box.className = "";
     box.append(stateCard("play", "Nothing watched yet",
-      "Once you or your friend start an episode, your group’s progress, finished episodes and watching time show up here.",
+      "Once anyone in the group starts an episode, your group’s progress, finished episodes and watching time show up here.",
       linkButton("Start watching", nextPage, true)));
     return;
   }
@@ -724,7 +725,7 @@ function renderCourses() {
   if (state.progress === null) { box.append(skeletons(3, "sk-course")); return; }
   const st = computeStats();
   if (!st.started.length) {
-    box.append(stateCard("book", "No courses watched yet", "Courses you and your friend start show up here with your shared progress.", linkButton("Browse courses", "index.html", true)));
+    box.append(stateCard("book", "No courses watched yet", "Courses your group starts show up here with your shared progress.", linkButton("Browse courses", "index.html", true)));
     return;
   }
   const grid = el("div", "dash-courses");
@@ -831,7 +832,7 @@ function renderNotes() {
     const add = el("button", "btn btn-primary btn-sm", "Write the first note");
     add.type = "button";
     add.addEventListener("click", () => openNoteEditor(null));
-    box.append(stateCard("note", "No shared notes yet", "Keep links, questions and things to remember for the two of you in one place.", add));
+    box.append(stateCard("note", "No shared notes yet", "Keep links, questions and things to remember for your group in one place.", add));
     return;
   }
   const grid = el("div", "dash-notes");
@@ -919,7 +920,7 @@ async function saveNote(ev) {
 }
 
 async function deleteNote(n) {
-  const ok = await confirmDialog({ title: "Delete this note?", text: "“" + n.title + "” will be deleted for both of you. This can’t be undone.", okLabel: "Delete note", danger: true });
+  const ok = await confirmDialog({ title: "Delete this note?", text: "“" + n.title + "” will be deleted for everyone in the group. This can’t be undone.", okLabel: "Delete note", danger: true });
   if (!ok) return;
   try {
     const sb = initSupabase();
@@ -968,11 +969,11 @@ function renderSettings() {
   }
 
   // --- invitation
-  const inv = settingsCard("Invitation", "Your group has room for exactly two people.");
+  const inv = settingsCard("Invitation", "Your group has room for up to " + MAX_MEMBERS + " people.");
   const invErr = el("p", "form-error");
   invErr.hidden = true;
-  if (info.members.length >= 2) {
-    inv.append(el("p", "dash-note", "Your group is full, so no invitation is needed. If one of you leaves, the other gets a new code."));
+  if (info.members.length >= MAX_MEMBERS) {
+    inv.append(el("p", "dash-note", "Your group is full, so no invitation is needed. If someone leaves, a new code is made."));
   } else if (info.invite_code) {
     const row = el("div", "invite-row");
     row.append(el("code", "invite-code", info.invite_code));
@@ -980,7 +981,7 @@ function renderSettings() {
     copy.type = "button";
     copy.addEventListener("click", () => copyText(info.invite_code, copy));
     row.append(copy);
-    inv.append(row, el("p", "field-hint", "Send this to your friend. It works once, and stops working as soon as they join."));
+    inv.append(row, el("p", "field-hint", "Send this to your friends. It works until the group is full."));
     const acts = el("div", "dash-btn-row");
     if (!state.legacy) {
       const regen = el("button", "btn btn-ghost btn-sm", "Regenerate code");
@@ -1012,7 +1013,7 @@ function renderSettings() {
   inv.append(invErr);
 
   // --- group profile
-  const prof = settingsCard("Group profile", state.legacy ? "Available after the dashboard database update." : "The name and picture both of you see.");
+  const prof = settingsCard("Group profile", state.legacy ? "Available after the dashboard database update." : "The name and picture everyone in the group sees.");
   if (!state.legacy) {
     const profErr = el("p", "form-error");
     profErr.hidden = true;
@@ -1105,7 +1106,7 @@ async function leaveGroup(btn, errEl) {
     title: "Leave this group?",
     text: alone
       ? "You are the only member, so the group is deleted for good: its progress, chat, notes and activity can’t be recovered."
-      : "Your friend keeps the group with its progress, chat, notes and activity (notes you wrote stay, with your name on them). You will no longer see any of it, and your friend gets a new invitation code. Your account stays, so you can create or join another group.",
+      : "The others keep the group with its progress, chat, notes and activity (notes you wrote stay, with your name on them). You will no longer see any of it, and they get a new invitation code. Your account stays, so you can create or join another group.",
     okLabel: "Leave group",
     danger: true
   });
@@ -1116,7 +1117,7 @@ async function leaveGroup(btn, errEl) {
     await groupLeave();
     stopLive();
     state.info = null; state.progress = state.activity = state.notes = null;
-    state.errors = {}; state.setup = { activity: false, notes: false }; state.friendHere = null;
+    state.errors = {}; state.setup = { activity: false, notes: false }; state.friendsHere = {};
     await start();
   });
 }
@@ -1200,24 +1201,22 @@ function startLive() {
     liveChannel = null;
   }
   // who is here right now (real presence; nothing is stored)
-  if (state.info.members.length === 2) {
-    const friend = state.info.members.find((m) => !m.is_me);
-    lobby = joinLobby(null, (others) => {
-      const f = others.find((o) => friend && o.name.toLowerCase() === friend.username.toLowerCase());
-      state.friendHere = f ? { name: f.name, videoId: f.videoId } : null;
-      renderMemberChips();
-    });
-  }
+  lobby = joinLobby(null, (others) => {
+    state.friendsHere = {};
+    others.forEach((o) => { state.friendsHere[o.name.toLowerCase()] = { videoId: o.videoId }; });
+    renderMemberChips();
+  });
 }
 
 function pollForFriend() {
   clearTimeout(pollTimer);
-  if (!state.info || state.info.members.length >= 2) return;
+  if (!state.info) return;
   pollTimer = setTimeout(async () => {
     try {
-      const before = state.info.members.length;
+      const names = () => state.info.members.map((m) => m.username).join();
+      const before = names();
       await loadInfo();
-      if (state.info && state.info.members.length !== before) { renderAll(); if (!lobby) startLive(); }
+      if (state.info && names() !== before) renderAll();
     } catch (e) { console.warn("Couldn't check for your friend:", e); }
     pollForFriend();
   }, 8000);

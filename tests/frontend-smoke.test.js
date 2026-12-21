@@ -156,7 +156,7 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
   $("codeInput").value = "WRONG123"; $("joinForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(300);
   check("group: invalid code -> friendly message, still no group", /isn.t valid/.test($("noGroupError").textContent) && !$("viewNoGroup").hidden, $("noGroupError").textContent);
   $("createBtn").click(); await sleep(500);
-  check("group: create shows the dashboard with a waiting seat", !$("viewGroup").hidden && /Waiting/.test($("heroMembers").textContent));
+  check("group: create shows the dashboard with a waiting seat", !$("viewGroup").hidden && /Free seat/.test($("heroMembers").textContent));
   check("group: local copy now knows the group id", JSON.parse(w.localStorage.getItem("watchtogether_account")).groupId === "g-111");
   check("group: 'Continue to courses' is in the header", $("continueBtn") && $("continueBtn").getAttribute("href") === "index.html");
   click($("tab-settings")); await sleep(50);
@@ -174,9 +174,9 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
   click($("leaveBtn")); await sleep(50); click($("confirmYes")); await sleep(500);
   check("group: after leaving, back to create/join and no group id kept", !$("viewNoGroup").hidden && JSON.parse(w.localStorage.getItem("watchtogether_account")).groupId === null);
   $("codeInput").value = " goodcode "; $("joinForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(500);
-  check("group: joining shows both usernames in the header", !$("viewGroup").hidden && [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent.replace("you", "")).join() === "Sobhan,Parsa", [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent).join("|"));
+  check("group: joining shows both usernames in the header", !$("viewGroup").hidden && [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent.replace("you", "")).join() === "Sobhan,Parsa,Free seat", [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent).join("|"));
   click($("tab-settings")); await sleep(50);
-  check("group: a full group shows no invitation controls", !w.document.querySelector(".invite-code") && /group is full/.test($("settingsBox").textContent));
+  check("group: settings describe the four-person group", /up to 4 people/.test($("settingsBox").textContent));
   check("group: no JS errors", d.errors.length === 0, d.errors.join(" | "));
   $("logoutBtn").click(); await sleep(300);
   check("group: logout clears the local account and the session", w.localStorage.getItem("watchtogether_account") === null && m.st.session === null);
@@ -197,7 +197,7 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
   d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
   const stat = (label) => { const c = [...w.document.querySelectorAll(".stat-card")].find((x) => x.querySelector(".stat-label") && x.querySelector(".stat-label").textContent === label); return c ? c.querySelector(".stat-value").textContent : null; };
   const course1 = eps.C.find((c) => c.id === e1.course);
-  check("dash: header shows both members, creation date and the group name fallback", /Parsa & Sobhan/.test($("dashHero").textContent) && /Dec 19, 2026/.test($("dashHero").textContent) && w.document.querySelectorAll(".member-chip").length === 2);
+  check("dash: header shows both members, creation date and the group name fallback", /Parsa & Sobhan/.test($("dashHero").textContent) && /Dec 19, 2026/.test($("dashHero").textContent) && w.document.querySelectorAll(".member-chip:not(.waiting)").length === 2);
   check("dash: every query is for this group (group_id filter) and activity comes newest first", ["group_course_progress", "group_activity", "group_notes"].every((t) => m.calls.some((c) => c.table === t && c.op === "select" && c.filters.some((f) => f[1] === "group_id" && f[2] === "g-111"))));
   check("dash: completed episodes counts only real rows of known episodes", stat("Episodes completed") === "1", String(stat("Episodes completed")));
   check("dash: courses started / active come from the data", stat("Courses started") === "1" && stat("Active courses") === "1", stat("Courses started") + "/" + stat("Active courses"));

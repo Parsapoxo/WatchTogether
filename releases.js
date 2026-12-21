@@ -24,6 +24,16 @@
 
 const RELEASES = [
   {
+    version: "4.2.0",
+    date: "2026-12-21T12:40:00Z",
+    title: "Groups of four",
+    items: [
+      { type: "new",      text: "A group can now have up to four people, all watching in sync with one invitation code." },
+      { type: "improved", text: "Joining or refreshing during a video takes you to where the others are." },
+      { type: "fixed",    text: "Playback waits until everyone who was buffering has caught up." }
+    ]
+  },
+  {
     version: "4.1.0",
     date: "2026-12-21T12:00:00Z",
     title: "Group dashboard",
