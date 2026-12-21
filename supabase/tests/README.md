@@ -15,5 +15,6 @@ createdb wt && psql -d wt -f supabase/tests/stub_supabase.sql
 for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d wt -f $f; done
 pip install psycopg2-binary
 # edit DSN at the top of rls_test.py if needed, then:
-python3 supabase/tests/rls_test.py
+python3 supabase/tests/rls_test.py      # needs a fresh database (it resets the accounts)
+python3 supabase/tests/dashboard_test.py # group dashboard: notes, activity, invitations, pictures
 ```

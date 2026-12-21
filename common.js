@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "4.0.0";
+const APP_VERSION = "4.1.0";
 
 let _sbClient = null;
 
@@ -377,10 +377,20 @@ async function flushPendingProgress() {
         clearPendingProgress(id, p.at);
         continue;
       }
-      const res = await withTimeout(
-        sb.from("group_course_progress").upsert({ group_id: gid, video_id: id, fraction: p.fraction, updated_at: p.at }, { onConflict: "group_id,video_id" }),
+      const payload = { group_id: gid, video_id: id, fraction: p.fraction, updated_at: p.at };
+      if (cleanDuration(p.duration) && _progressHasDuration) payload.duration_seconds = cleanDuration(p.duration);
+      let res = await withTimeout(
+        sb.from("group_course_progress").upsert(payload, { onConflict: "group_id,video_id" }),
         SUPABASE_TIMEOUT_MS
       );
+      if (res && res.error && payload.duration_seconds && /duration_seconds/i.test(String(res.error.message || ""))) {
+        _progressHasDuration = false;
+        delete payload.duration_seconds;
+        res = await withTimeout(
+          sb.from("group_course_progress").upsert(payload, { onConflict: "group_id,video_id" }),
+          SUPABASE_TIMEOUT_MS
+        );
+      }
       if (res && res.error) throw res.error;
       result[id] = p.fraction;
       clearPendingProgress(id, p.at);
@@ -397,18 +407,38 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", () => { flushPendingProgress(); });
 }
 
-async function saveSharedProgress(videoId, fraction) {
+// True until the database says it has no `duration_seconds` column (the 4.1.0 SQL was not run yet).
+// Saving progress must never depend on that column, so we then retry without it.
+let _progressHasDuration = true;
+
+// An episode's length in whole seconds, or null when it isn't known (yet).
+function cleanDuration(seconds) {
+  return typeof seconds === "number" && isFinite(seconds) && seconds >= 1 && seconds <= 86400 ? Math.round(seconds) : null;
+}
+
+async function saveSharedProgress(videoId, fraction, durationSeconds) {
   const clamped = Math.max(0, Math.min(1, fraction));
   const at = new Date().toISOString();
+  const duration = cleanDuration(durationSeconds);
   try {
     const sb = initSupabase();
     if (!sb) throw new Error("the Supabase library did not load");
     const gid = getMyGroupId();
     if (!gid) throw new Error("no group");
-    const { error } = await withTimeout(
-      sb.from("group_course_progress").upsert({ group_id: gid, video_id: videoId, fraction: clamped, updated_at: at }, { onConflict: "group_id,video_id" }),
+    const row = { group_id: gid, video_id: videoId, fraction: clamped, updated_at: at };
+    if (duration && _progressHasDuration) row.duration_seconds = duration;
+    let { error } = await withTimeout(
+      sb.from("group_course_progress").upsert(row, { onConflict: "group_id,video_id" }),
       SUPABASE_TIMEOUT_MS
     );
+    if (error && row.duration_seconds && /duration_seconds/i.test(String(error.message || ""))) {
+      _progressHasDuration = false; // old database: save without the length
+      delete row.duration_seconds;
+      ({ error } = await withTimeout(
+        sb.from("group_course_progress").upsert(row, { onConflict: "group_id,video_id" }),
+        SUPABASE_TIMEOUT_MS
+      ));
+    }
     if (error) throw error;
     clearPendingProgress(videoId);
     // the service answers: also send anything else still waiting on this device
@@ -417,6 +447,7 @@ async function saveSharedProgress(videoId, fraction) {
     console.error("Couldn't save shared progress (kept on this device for now):", e);
     const pending = readPendingProgress();
     pending[videoId] = { fraction: clamped, at };
+    if (duration) pending[videoId].duration = duration;
     writePendingProgress(pending);
   }
 }

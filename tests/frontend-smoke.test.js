@@ -21,7 +21,7 @@ class Loader extends ResourceLoader {
 function makeMock(opts = {}) {
   const calls = []; const channels = [];
   const st = { group: opts.group === undefined ? null : opts.group, down: !!opts.down, session: opts.noSession ? null : { user: { id: "u-parsa", user_metadata: { username: "Parsa" } }, access_token: "tok" },
-               progress: opts.progress || [], chat: opts.chat || [] };
+               progress: opts.progress || [], chat: opts.chat || [], activity: opts.activity || [], notes: opts.notes || [], noSetup: !!opts.noSetup, name: null, code: null };
   const net = () => { if (st.down) { const e = new Error("Failed to fetch"); e.name = "AuthRetryableFetchError"; throw e; } };
   const builder = (table) => {
     const q = { table, filters: [], op: "select" };
@@ -29,10 +29,16 @@ function makeMock(opts = {}) {
       select(c) { q.cols = c; return b; }, eq(c, v) { q.filters.push(["eq", c, v]); return b; }, in(c, v) { q.filters.push(["in", c, v]); return b; },
       like(c, v) { q.filters.push(["like", c, v]); return b; }, order() { return b; }, limit() { return b; },
       insert(row) { q.op = "insert"; q.row = row; return b; }, upsert(row, o) { q.op = "upsert"; q.row = row; q.opts = o; return b; },
+      update(row) { q.op = "update"; q.row = row; return b; }, delete() { q.op = "delete"; return b; },
       then(res, rej) { calls.push(q); return Promise.resolve().then(() => {
         net();
         if (q.op === "select" && table === "group_course_progress") return { data: st.progress, error: null };
         if (q.op === "select" && table === "chat_messages") return { data: st.chat, error: null };
+        if (q.op === "select" && table === "group_activity") return st.noSetup ? { data: null, error: { code: "PGRST205", message: "Could not find the table" } } : { data: st.activity, error: null };
+        if (q.op === "select" && table === "group_notes") return st.noSetup ? { data: null, error: { code: "PGRST205", message: "Could not find the table" } } : { data: st.notes, error: null };
+        if (table === "group_notes" && q.op === "insert") { st.notes.unshift(Object.assign({ id: "n" + st.notes.length, author_name: "Parsa", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, q.row)); return { data: null, error: null }; }
+        if (table === "group_notes" && q.op === "update") { const id = q.filters.find((f) => f[1] === "id")[2]; Object.assign(st.notes.find((n) => n.id === id), q.row); return { data: null, error: null }; }
+        if (table === "group_notes" && q.op === "delete") { const id = q.filters.find((f) => f[1] === "id")[2]; st.notes = st.notes.filter((n) => n.id !== id); return { data: null, error: null }; }
         return { data: null, error: null }; }).then(res, rej); }
     };
     return b;
@@ -61,7 +67,17 @@ function makeMock(opts = {}) {
       if (name === "join_group") { if (String(args.p_code).toUpperCase() !== "GOODCODE") return { data: null, error: { message: "invalid_code" } };
         st.group = { group_id: "g-111", members: [{ username: "Sobhan" }, { username: "Parsa", is_me: true }], invite_code: null }; return { data: "g-111", error: null }; }
       if (name === "leave_group") { st.group = null; return { data: null, error: null }; }
+      if (name === "group_dashboard") {
+        if (st.noSetup) return { data: null, error: { code: "PGRST202", message: "Could not find the function public.group_dashboard" } };
+        if (!st.group) return { data: null, error: null };
+        return { data: { group_id: st.group.group_id, my_id: "u-parsa", name: st.name, avatar_path: null, created_at: "2026-12-19T20:00:00Z",
+          members: st.group.members.map((mm, i) => ({ user_id: mm.is_me ? "u-parsa" : "u-sobhan", username: mm.username, avatar_path: null, is_me: !!mm.is_me, joined_at: "2026-12-19T20:0" + i + ":00Z" })),
+          invite_code: st.group.invite_code }, error: null }; }
+      if (name === "rename_group") { st.name = String(args.p_name).trim() || null; return { data: null, error: null }; }
+      if (name === "regenerate_invitation") { st.group.invite_code = "NEWCODE2"; return { data: "NEWCODE2", error: null }; }
+      if (name === "revoke_invitation") { st.group.invite_code = null; return { data: null, error: null }; }
       return { data: null, error: { message: "unknown rpc" } }; },
+    storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }), upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) },
     from: builder, channel: mkChannel, removeChannel() {}
   };
   return { client, calls, channels, st };
@@ -133,22 +149,111 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
   check("auth: login uses the lowercase derived address (username is case-insensitive)", si && si.a.email === "parsa@users.watchtogether.app");
   check("auth: no JS errors", d.errors.length === 0, d.errors.join(" | "));
 
-  // ===== group.html =====
+  // ===== group.html (create / join / leave) =====
+  const click = (node) => node.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   m = makeMock({ group: null }); d = await open("group.html", { mock: m, seed: ACCOUNT(null) }); w = d.window; $ = (id) => w.document.getElementById(id);
   check("group: user without a group sees Create + Join", !$("viewNoGroup").hidden && $("viewGroup").hidden && $("accountName").textContent === "Parsa");
   $("codeInput").value = "WRONG123"; $("joinForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(300);
   check("group: invalid code -> friendly message, still no group", /isn.t valid/.test($("noGroupError").textContent) && !$("viewNoGroup").hidden, $("noGroupError").textContent);
-  $("createBtn").click(); await sleep(400);
-  check("group: create shows the invitation code and one member + a waiting seat", !$("viewGroup").hidden && $("inviteCode").textContent === "ABCD2345" && w.document.querySelectorAll(".member-row").length === 2 && /Waiting/.test(w.document.querySelector(".member-row.empty").textContent));
+  $("createBtn").click(); await sleep(500);
+  check("group: create shows the dashboard with a waiting seat", !$("viewGroup").hidden && /Waiting/.test($("heroMembers").textContent));
   check("group: local copy now knows the group id", JSON.parse(w.localStorage.getItem("watchtogether_account")).groupId === "g-111");
-  $("leaveBtn").click(); await sleep(50);
-  check("group: leaving asks for confirmation first", !$("leaveConfirm").hidden && !m.calls.some((c) => c.name === "leave_group"));
-  $("leaveYes").click(); await sleep(400);
+  check("group: 'Continue to courses' is in the header", $("continueBtn") && $("continueBtn").getAttribute("href") === "index.html");
+  click($("tab-settings")); await sleep(50);
+  check("group: settings tab shows the invitation code", w.document.querySelector(".invite-code").textContent === "ABCD2345");
+  click([...w.document.querySelectorAll("#settingsBox button")].find((x) => /Regenerate/.test(x.textContent))); await sleep(50);
+  click($("confirmYes")); await sleep(300);
+  check("group: regenerate asks first, then shows the new code", m.calls.some((c) => c.name === "regenerate_invitation") && w.document.querySelector(".invite-code").textContent === "NEWCODE2");
+  click([...w.document.querySelectorAll("#settingsBox button")].find((x) => /Revoke/.test(x.textContent))); await sleep(50);
+  click($("confirmYes")); await sleep(300);
+  check("group: revoke removes the code and offers a new one", !w.document.querySelector(".invite-code") && /no active invitation/i.test($("settingsBox").textContent) && [...w.document.querySelectorAll("#settingsBox button")].some((x) => /Create a new code/.test(x.textContent)));
+  click($("leaveBtn")); await sleep(50);
+  check("group: leaving asks for confirmation first, explaining what happens", w.document.getElementById("confirmDlg").hasAttribute("open") && /deleted for good/.test($("confirmText").textContent) && !m.calls.some((c) => c.name === "leave_group"));
+  click($("confirmNo")); await sleep(50);
+  check("group: cancelling the confirmation leaves nothing changed", !m.calls.some((c) => c.name === "leave_group") && !$("viewGroup").hidden);
+  click($("leaveBtn")); await sleep(50); click($("confirmYes")); await sleep(500);
   check("group: after leaving, back to create/join and no group id kept", !$("viewNoGroup").hidden && JSON.parse(w.localStorage.getItem("watchtogether_account")).groupId === null);
-  $("codeInput").value = " goodcode "; $("joinForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(400);
-  check("group: joining with a valid code shows both usernames and no invite code", !$("viewGroup").hidden && $("inviteBox").hidden && [...w.document.querySelectorAll(".member-name")].map((e) => e.textContent).join() === "Sobhan,Parsa");
+  $("codeInput").value = " goodcode "; $("joinForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(500);
+  check("group: joining shows both usernames in the header", !$("viewGroup").hidden && [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent.replace("you", "")).join() === "Sobhan,Parsa", [...w.document.querySelectorAll("#heroMembers .member-chip-name")].map((e) => e.textContent).join("|"));
+  click($("tab-settings")); await sleep(50);
+  check("group: a full group shows no invitation controls", !w.document.querySelector(".invite-code") && /group is full/.test($("settingsBox").textContent));
+  check("group: no JS errors", d.errors.length === 0, d.errors.join(" | "));
   $("logoutBtn").click(); await sleep(300);
   check("group: logout clears the local account and the session", w.localStorage.getItem("watchtogether_account") === null && m.st.session === null);
+
+  // ===== group.html: the dashboard with real data =====
+  const eps = (() => { const c = vm.createContext({}); vm.runInContext(fs.readFileSync(require("path").resolve(__dirname, "..") + "/videos.js", "utf8") + "\nthis.L=VIDEO_LIST;this.C=COURSES;", c); return { L: c.L, C: c.C }; })();
+  const e1 = eps.L[0], e2 = eps.L[1];
+  const now = Date.now();
+  const GROUP2 = { group_id: "g-111", members: [{ username: "Parsa", is_me: true }, { username: "Sobhan" }], invite_code: null };
+  const ago = (min) => new Date(now - min * 60000).toISOString();
+  m = makeMock({ group: GROUP2,
+    progress: [{ video_id: e1.id, fraction: 1, updated_at: ago(30), duration_seconds: 600 }, { video_id: e2.id, fraction: 0.5, updated_at: ago(10), duration_seconds: 1200 }, { video_id: "gone-episode", fraction: 1, updated_at: ago(5), duration_seconds: 999 }],
+    activity: [{ id: 2, actor_id: "u-sobhan", actor_name: "Sobhan", kind: "episode_started", video_id: e2.id, meta: {}, created_at: ago(10) },
+               { id: 1, actor_id: "u-parsa", actor_name: "Parsa", kind: "episode_completed", video_id: e1.id, meta: {}, created_at: ago(30) },
+               { id: 0, actor_id: "u-sobhan", actor_name: "Sobhan", kind: "note_added", video_id: null, meta: { title: "<b>Plan</b>" }, created_at: ago(3000) }],
+    notes: [{ id: "n-a", author_id: "u-parsa", author_name: "Parsa", title: "My <img src=x onerror=window.__xss=1> note", body: "line1\nline2", created_at: ago(500), updated_at: ago(500) },
+            { id: "n-b", author_id: "u-sobhan", author_name: "Sobhan", title: "Friend note", body: "hello", created_at: ago(400), updated_at: ago(100) }] });
+  d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  const stat = (label) => { const c = [...w.document.querySelectorAll(".stat-card")].find((x) => x.querySelector(".stat-label") && x.querySelector(".stat-label").textContent === label); return c ? c.querySelector(".stat-value").textContent : null; };
+  const course1 = eps.C.find((c) => c.id === e1.course);
+  check("dash: header shows both members, creation date and the group name fallback", /Parsa & Sobhan/.test($("dashHero").textContent) && /Dec 19, 2026/.test($("dashHero").textContent) && w.document.querySelectorAll(".member-chip").length === 2);
+  check("dash: every query is for this group (group_id filter) and activity comes newest first", ["group_course_progress", "group_activity", "group_notes"].every((t) => m.calls.some((c) => c.table === t && c.op === "select" && c.filters.some((f) => f[1] === "group_id" && f[2] === "g-111"))));
+  check("dash: completed episodes counts only real rows of known episodes", stat("Episodes completed") === "1", String(stat("Episodes completed")));
+  check("dash: courses started / active come from the data", stat("Courses started") === "1" && stat("Active courses") === "1", stat("Courses started") + "/" + stat("Active courses"));
+  check("dash: watching time = fraction x length (600 + 0.5x1200 = 20 min), unknown episodes ignored", stat("Watching time") === "20 min", String(stat("Watching time")));
+  const total1 = eps.C.filter((c) => !c.comingSoon && c.sections.length).reduce((s, c) => s + c.sections.reduce((a, x) => a + x.totalEpisodes, 0), 0);
+  check("dash: group progress % = sum of fractions / all episodes", $("statsBox").querySelector(".ring-pct").textContent === Math.min(100, Math.round(1.5 / total1 * 100)) + "%", $("statsBox").querySelector(".ring-pct").textContent);
+  check("dash: continue card points at the next unfinished episode", w.document.querySelector(".continue-card a.btn-primary").getAttribute("href") === "room.html?video=" + encodeURIComponent(e2.id) && /Resume/.test(w.document.querySelector(".continue-card").textContent));
+  check("dash: activity preview lists real events with names", /Sobhan\s+started/.test($("activityPreview").textContent) && /Parsa\s+finished/.test($("activityPreview").textContent) && w.document.querySelectorAll("#activityPreview .feed-item").length === 3);
+  check("dash: activity text from the database is never turned into HTML", !$("activityBox").querySelector("b") && /<b>Plan<\/b>/.test($("activityBox").textContent));
+  click($("tab-courses")); await sleep(50);
+  const crow = w.document.querySelector(".course-row");
+  check("dash: course row shows title, completed/total and a Continue watching link to the episode", crow && crow.textContent.includes(course1.title) && /1 of \d+ episodes completed/.test(crow.textContent) && crow.querySelector("a.btn").getAttribute("href") === "room.html?video=" + encodeURIComponent(e2.id) && /Continue watching/.test(crow.textContent), crow && crow.textContent);
+  click($("tab-notes")); await sleep(50);
+  const cards = [...w.document.querySelectorAll(".note-card")];
+  check("dash: both members' notes are shown; edit/delete only on my own", cards.length === 2 && cards[0].querySelector(".note-actions") && !cards[1].querySelector(".note-actions"));
+  check("dash: note titles are text, never HTML (no injected element, no script ran)", !w.document.querySelector(".note-card img") && w.__xss === undefined && /<img/.test(cards[0].querySelector("h3").textContent));
+  click($("newNoteBtn")); await sleep(50);
+  $("noteTitle").value = "  "; $("noteForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(100);
+  check("dash: a note needs a title", !$("noteError").hidden && !m.calls.some((c) => c.table === "group_notes" && c.op === "insert"));
+  $("noteTitle").value = "Plan for Friday"; $("noteBody").value = "chapter 3"; $("noteForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(400);
+  const ni = m.calls.find((c) => c.table === "group_notes" && c.op === "insert");
+  check("dash: new note is saved with the group id and my id as author", ni && ni.row.group_id === "g-111" && ni.row.author_id === "u-parsa" && ni.row.title === "Plan for Friday" && ni.row.body === "chapter 3", JSON.stringify(ni));
+  check("dash: the list refreshes and shows the new note first", w.document.querySelectorAll(".note-card").length === 3 && w.document.querySelector(".note-card h3").textContent === "Plan for Friday");
+  click([...w.document.querySelectorAll(".note-card")][0].querySelector(".note-actions .btn")); await sleep(50);
+  check("dash: editing opens the note with its current text", $("noteTitle").value === "Plan for Friday" && $("noteDlgTitle").textContent === "Edit note");
+  $("noteBody").value = "chapter 4"; $("noteForm").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(400);
+  const nu = m.calls.find((c) => c.table === "group_notes" && c.op === "update");
+  check("dash: editing updates only title/body of that note", nu && nu.row.body === "chapter 4" && !("group_id" in nu.row) && !("author_id" in nu.row) && nu.filters.some((f) => f[1] === "id"), JSON.stringify(nu));
+  click([...w.document.querySelectorAll(".note-card")][0].querySelector(".note-actions .btn-danger")); await sleep(50);
+  check("dash: deleting asks first", w.document.getElementById("confirmDlg").hasAttribute("open") && !m.calls.some((c) => c.table === "group_notes" && c.op === "delete"));
+  click($("confirmYes")); await sleep(400);
+  check("dash: after confirming, the note is deleted", m.calls.some((c) => c.table === "group_notes" && c.op === "delete") && w.document.querySelectorAll(".note-card").length === 2);
+  click($("tab-settings")); await sleep(50);
+  const nameBtn = w.document.querySelector(".settings-name input");
+  nameBtn.value = "  Night Owls "; w.document.querySelector(".settings-name").dispatchEvent(new w.Event("submit", { cancelable: true })); await sleep(400);
+  check("dash: renaming calls rename_group and the new name appears in the header", m.calls.some((c) => c.name === "rename_group" && c.args.p_name.trim() === "Night Owls") && /Night Owls/.test($("dashHero").textContent));
+  check("dash: hash routing selects the tab", (w.location.hash === "#settings") && $("panel-settings").hidden === false && $("panel-overview").hidden === true);
+  check("dash: dashboard has no JS errors", d.errors.length === 0, d.errors.join(" | "));
+
+  // empty group: no fake numbers, friendly empty states
+  m = makeMock({ group: GROUP2 }); d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  check("dash empty: no statistic cards, an empty state instead", w.document.querySelectorAll(".stat-card").length === 0 && /Nothing watched yet/.test($("statsBox").textContent));
+  check("dash empty: activity and notes show empty states", /No activity yet/.test($("activityBox").textContent) && /No shared notes yet/.test($("notesBox").textContent));
+  check("dash empty: courses tab shows an empty state", /No courses watched yet/.test($("coursesBox").textContent));
+  check("dash empty: no JS errors, nothing says undefined/NaN", d.errors.length === 0 && !/undefined|NaN/.test($("viewGroup").textContent), d.errors.join(" | "));
+
+  // database update not installed yet: the page still works
+  m = makeMock({ group: GROUP2, noSetup: true, progress: [{ video_id: e1.id, fraction: 0.4, updated_at: ago(5) }] }); d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  check("dash old-db: header, stats and Continue still work without the 4.1.0 SQL", /Parsa & Sobhan/.test($("dashHero").textContent) && w.document.querySelectorAll(".stat-card").length > 0 && !!$("continueBtn"));
+  check("dash old-db: activity/notes explain that the update is missing (no raw errors)", /n.t set up yet/.test($("activityBox").textContent) && /n.t set up yet/.test($("notesBox").textContent) && !/PGRST|Could not find/.test($("viewGroup").textContent));
+  check("dash old-db: no JS errors", d.errors.length === 0, d.errors.join(" | "));
+
+  // service unreachable
+  m = makeMock({ group: GROUP2, down: true }); d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  check("dash offline: friendly notice, no raw error, Continue to courses still offered", !$("groupNotice").hidden && /Can.t reach the service/.test($("groupNotice").textContent) && !!$("continueBtn") && w.localStorage.getItem("watchtogether_account") !== null);
+  check("dash offline: no JS errors", d.errors.length === 0, d.errors.join(" | "));
 
   // ===== index.html =====
   m = makeMock({ group: { group_id: "g-111", members: [] }, progress: [{ video_id: "x", fraction: 0.4 }] });
@@ -202,6 +307,7 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
   p.dispatchEvent(new w.Event("pause")); await sleep(300);
   const up = m.calls.find((c) => c.table === "group_course_progress" && c.op === "upsert");
   check("room: progress is saved with the group id and the (group_id, video_id) conflict key", up && up.row.group_id === "g-111" && up.row.video_id === epId && Math.abs(up.row.fraction - 0.55) < 0.001 && up.opts.onConflict === "group_id,video_id", JSON.stringify(up));
+  check("room: the episode length is saved with the progress", up && up.row.duration_seconds === 100, JSON.stringify(up));
 
   // room without account / unreachable service
   m = makeMock({ group: { group_id: "g-111", members: [] }, down: true });

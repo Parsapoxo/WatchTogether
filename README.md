@@ -37,6 +37,8 @@ All SQL lives in `supabase/migrations/`. In the dashboard open **SQL Editor** an
 1. `20261219000000_backup_legacy_tables.sql` — copies the old `progress` / `messages` tables (if you have them) into backup tables. Harmless on a new project.
 2. `20261219000100_groups_and_auth.sql` — creates `profiles`, `watch_groups`, `group_members`, `group_invitations`, `group_course_progress`, `chat_messages`, the group functions, all row level security policies and the Realtime authorization policies.
 
+3. `20261220000000_group_dashboard.sql` — (4.1.0) group name and pictures, the private `avatars` storage bucket, shared notes, the activity log, invitation regenerate/revoke and the `group_dashboard()` function. Additive only; the site keeps working without it, but the dashboard's name, pictures, notes and activity stay off until it is run.
+
 Nothing in these files deletes or changes the old tables, so the previous version of the site keeps working until you switch over (see "Upgrading from 3.x" below).
 
 ## Accounts and groups
@@ -53,6 +55,7 @@ Nothing in these files deletes or changes the old tables, so the previous versio
 - Register on the login page (`auth.html`): username (3–20 letters, numbers, underscores; not case-sensitive) + password (8–72 characters). Supabase Auth stores the hashed password. The username becomes a login address `<lowercase username>@users.watchtogether.app` (`AUTH_EMAIL_DOMAIN` in `supabase-config.js`; it is never emailed, and must not be changed once people have registered).
 - Then on the group page (`group.html`): **Create group** gives an 8-character invitation code for your friend; **Join group** takes a code. A group holds exactly two people, a person can be in only one group, and a code works once. The membership is in the database, so next time you just log in and are back in your group.
 - Anything about membership goes through database functions (`create_group`, `join_group`, `leave_group`, `my_group_info`); the browser cannot edit membership tables directly. Progress and chat rows carry the group id, and row level security only shows a group its own rows. Realtime channels are named `g:<group id>:...` and are private, so only members can join them.
+- **Group dashboard** (`group.html`): overview with statistics and the next episode, your courses, an activity feed, shared notes, and settings (group name and picture, your picture, invitation code copy/regenerate/revoke, leave group). Statistics come only from your group's real progress rows; watching time counts episodes whose length was saved while watching (progress × length). Activity is written by database triggers, so it only covers what happens after the 4.1.0 SQL is installed. Notes can be read by both members; each person edits/deletes only their own. Pictures are stored privately (bucket `avatars`) and shown with short-lived links. "Online" is shown only while your friend really has the site open.
 - If a group's last member leaves, the group and its progress/chat are deleted. If one of two leaves, the other keeps everything and gets a new invitation code.
 
 **Database tests:** `supabase/tests/` (RLS, isolation, limits, concurrency — run against a throw-away PostgreSQL). Browser smoke test: `tests/frontend-smoke.test.js` (see its header).
@@ -84,7 +87,7 @@ Everything the site can play is described in `videos.js`, and the comment at the
 
 ## Step 5: Upload to GitHub and turn on GitHub Pages
 
-1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `auth.html`, `group.html`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
+1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `auth.html`, `group.html`, `group.js`, `group.css`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).
 2. Go to the repository's settings → **Pages** → under Branch, pick `main` and `/root`, then Save.
 3. After a few minutes, your site will be live at something like `https://username.github.io/repo-name/`.
 

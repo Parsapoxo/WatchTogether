@@ -21,3 +21,12 @@ create policy "anyone can read messages" on messages for select using (true);
 insert into progress values ('py-1', .5), ('py-2', .2);
 insert into messages (video_id, sender_id, name, body) values ('py-1','c-old','Old','hello old chat');
 grant select, insert, update on progress, messages to anon, authenticated;
+
+-- minimal stand-in for Supabase Storage (only what the avatar policies use)
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+grant usage on schema storage to authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;
