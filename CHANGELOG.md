@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.3.0]
+
+### Added
+- Group achievements: 22 badges in 5 rarities, an Achievements tab on the group page, unlock notifications (seen state per member). Unlocks are decided by the database from server-timed watching. Run `supabase/migrations/20261222000000_achievements.sql`, then `supabase/achievement_catalog.sql`.
+
 ## [4.2.0]
 
 Groups hold up to four people. **Run `supabase/migrations/20261221000000_four_member_groups.sql`** in the SQL Editor; until then the database still refuses a third member.
