@@ -1,5 +1,6 @@
 // Group achievements. The database decides what is unlocked; this file only reports playback and draws.
 (function () {
+  const sb = initSupabase();
   if (!sb) return;
   const ICONS = { watching: "M8 5v14l11-7z", consistency: "M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 3 2 3s3-3 2-9z",
     group: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 19c0-6 12-6 12 0zm13 0c0-2-1-3-2-4 3-2 9-1 9 4z",
