@@ -1353,7 +1353,7 @@
     // between the last timeupdate and the real end of the video)
     player.addEventListener("ended", () => {
       sessionMaxFraction = 1;
-      saveSharedProgress(video.id, 1);
+      saveSharedProgress(video.id, 1, player.duration);
     });
 
     // --- save watch progress, shared with your friend, so the home page can show it ---
@@ -1366,7 +1366,7 @@
       if (!force && now - lastProgressSave < 4000) return;
       lastProgressSave = now;
       sessionMaxFraction = frac;
-      saveSharedProgress(video.id, frac);
+      saveSharedProgress(video.id, frac, player.duration);
     }
     player.addEventListener("timeupdate", () => maybeSaveProgress(false));
     player.addEventListener("pause", () => maybeSaveProgress(true));

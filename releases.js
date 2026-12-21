@@ -24,6 +24,19 @@
 
 const RELEASES = [
   {
+    version: "4.1.0",
+    date: "2026-12-21T12:00:00Z",
+    title: "Group dashboard",
+    items: [
+      { type: "new", text: "Your group page is now a dashboard: group name and pictures, your shared progress, your courses, recent activity and settings in one place." },
+      { type: "new", text: "See how far you two have come: finished episodes, started courses and time watched, all worked out from what you actually watched." },
+      { type: "new", text: "Shared notes: write, edit and delete notes that only the two of you can see." },
+      { type: "new", text: "Recent activity shows when someone finishes or starts an episode, joins or leaves, renames the group or adds a note." },
+      { type: "new", text: "Give your group a name and a picture, add your own picture, and make a new invitation code (or switch the old one off) while there is a free seat." },
+      { type: "improved", text: "You can see when your friend is online, and what they are watching." }
+    ]
+  },
+  {
     version: "4.0.0",
     date: "2026-12-19T20:00:00Z",
     title: "Accounts and private groups",

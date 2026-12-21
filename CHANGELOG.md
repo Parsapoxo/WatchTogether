@@ -8,6 +8,29 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.1.0]
+
+New feature, nothing breaks. Needs one more SQL file (`supabase/migrations/20261220000000_group_dashboard.sql`, see README step 2). Until it is run, the group page still works (header, statistics, courses, invitation, leaving) and says that name/pictures/notes/activity need the update.
+
+### Added
+- **Group dashboard** (`group.html`, `group.js`, `group.css`): header with group name, group picture, both members (pictures, which one is you, creation date, and a live "Online / Watching …" marker from the existing realtime lobby, shown only while your friend really has the site open), a **Continue to courses** button, and tabs: Overview, Courses, Activity, Notes, Settings (`#overview`, `#courses`, … in the address).
+- **Statistics** worked out in the browser from the group's own `group_course_progress` rows: group progress, courses started, completed episodes (99.5% or more, like the home page), active courses, and watching time (progress × episode length, only for episodes whose length is known; the card says so). With no data you get an empty state, never made-up numbers.
+- **Courses tab:** logo, progress, completed episodes, last activity and **Continue watching** for every started course (same progress data, no per-group course records).
+- **Activity feed** (`group_activity`): started/finished an episode, joined/left, group created/renamed, note added. Rows are written **only by database triggers**, so they can't be faked or edited from the browser; nothing is back-filled for the time before this version.
+- **Shared notes** (`group_notes`): title, content, author, created/updated times. Everyone in the group reads all notes; you edit and delete only your own.
+- **Settings:** rename the group, group picture, your own picture, members, invitation (copy, **regenerate**, **revoke**, create new after revoking) and **Leave group** with a confirmation that explains what happens to the shared data.
+- **Pictures** live in a **private** Storage bucket `avatars` (1 MB, PNG/JPEG/WebP); the browser shrinks them to 256 px first and shows them through short-lived signed links. A person's picture is readable by their group only; a group picture by its members only.
+- Live updates of progress, activity and notes while the page is open (Realtime `postgres_changes`, limited to your group by RLS).
+- Loading skeletons, empty states, and friendly messages for "can't reach the service" and "session expired"; raw database errors are never shown.
+
+### Changed
+- Saving progress now also stores the episode's length (`duration_seconds`; the `room.html` player passes `player.duration`). If the column doesn't exist yet the save is retried without it, so progress is never lost.
+- `sw.js` caches `group.js` and `group.css`.
+
+### Migration
+- `20261220000000_group_dashboard.sql` is additive: new columns (`profiles.avatar_path`, `watch_groups.name/avatar_path`, `group_course_progress.duration_seconds`), tables `group_activity` and `group_notes`, functions `group_dashboard`, `rename_group`, `set_my_avatar`, `set_group_avatar`, `regenerate_invitation`, `revoke_invitation`, the `avatars` bucket and its policies, all with row level security. Group size is still capped at two by the existing trigger; regenerate/revoke only work while a seat is free.
+- Tests: `supabase/tests/dashboard_test.py` (77 database checks: isolation, notes, activity, invitations, pictures) and the extended `tests/frontend-smoke.test.js`.
+
 ## [4.0.0]
 
 **Breaking:** the site now needs an account and a group. Progress and chat are stored per group in new tables, so the old shared `progress` / `messages` data is no longer shown (it is kept, see Migration). Needs the new SQL in `supabase/migrations/` and two dashboard settings (see README, "Accounts and groups").

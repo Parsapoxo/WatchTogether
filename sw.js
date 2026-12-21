@@ -16,6 +16,8 @@ const PRECACHE = [
   "room.html",
   "auth.html",
   "group.html",
+  "group.js",
+  "group.css",
   "style.css",
   "common.js",
   "videos.js",
