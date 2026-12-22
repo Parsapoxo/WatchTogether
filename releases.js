@@ -24,8 +24,17 @@
 
 const RELEASES = [
   {
+    version: "4.5.0",
+    date: "2026-12-22T10:36:00Z",
+    title: "A tidier achievements page",
+    items: [
+      { type: "improved", text: "Achievements are easier to scan, with medals, your overall progress and the ones you're closest to." },
+      { type: "new", text: "Show only unlocked or locked achievements." },
+    ],
+  },
+  {
     version: "4.4.0",
-    date: "2026-12-22T15:00:00Z",
+    date: "2026-12-22T07:21:00Z",
     title: "Secrets, showcase and Perfect Course",
     items: [
       { type: "new", text: "Some achievements are now hidden until your group discovers them." },

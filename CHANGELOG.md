@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.5.0]
+
+### Changed
+- Redesigned achievements: summary with overall progress and per-rarity counts (tap to filter), "Almost there" (three closest), All / Unlocked / Locked switch, compact two-column rows per category, hexagon medals (also in the showcase, toast and reveal). Hidden secrets share one row. The separate "Recently unlocked" block moved off this tab (still on Overview). No database changes.
+
 ## [4.4.0]
 
 ### Added
