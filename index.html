@@ -69,6 +69,8 @@
         </div>
       </div>
 
+      <section class="time-spent" id="timeSpent" aria-label="Time spent" hidden></section>
+
       <div class="block-title rise" style="--d:.45s">
         <h2>Courses</h2>
         <span>Pick one to browse its sections</span>
@@ -142,6 +144,7 @@
   <script src="common.js"></script>
   <script src="releases.js"></script>
   <script src="whatsnew.js"></script>
+  <script src="timespent.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     // signed in + in a group, or sent to the login / group page (see guardAccount in common.js)
