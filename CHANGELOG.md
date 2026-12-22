@@ -8,6 +8,17 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.4.0]
+
+### Added
+- Secret achievements: shown as "???" until unlocked. Their rules live in a private SQL file that is not in this repository.
+- Achievement showcase (up to three, shared by the group, saved with `set_showcase`), live for every member.
+- Perfect Course, one per course: every episode verified by a member's own watch time, at least two members, each with a part.
+- Full-screen reveal for secret and Perfect Course unlocks.
+
+### Migration
+- Run `supabase/migrations/20261223000000_advanced_achievements.sql`, then the private secrets file. Additive.
+
 ## [4.3.0]
 
 ### Added

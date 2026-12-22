@@ -103,6 +103,8 @@ Everything the site can play is described in `videos.js`, and the comment at the
 
 Run `20261222000000_achievements.sql` once, then `supabase/achievement_catalog.sql`. **After adding videos** run `node tools/gen_catalog.js` and run the catalog SQL again. Days and night/early badges use Tehran time. Progress from before the update counts; watching offline does not count toward badges.
 
+**Secret, showcase, Perfect Course (4.4.0):** run `20261223000000_advanced_achievements.sql`, then the private secrets SQL (kept out of this repository so nobody can read the rules; without it there are simply no secrets). The showcase holds up to three unlocked achievements. Perfect Course needs every episode watched (at least 40%, and 60 seconds) by some member, and every member (at least two) to have done at least one of them. Watch time from before 4.3.0 does not count for it.
+
 ## Versioning
 
 This project follows **Semantic Versioning** (`MAJOR.MINOR.PATCH`). See `CHANGELOG.md` for what changed in each version, and the app version is shown next to the site name.

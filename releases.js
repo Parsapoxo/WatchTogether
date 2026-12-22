@@ -24,6 +24,16 @@
 
 const RELEASES = [
   {
+    version: "4.4.0",
+    date: "2026-12-22T15:00:00Z",
+    title: "Secrets, showcase and Perfect Course",
+    items: [
+      { type: "new", text: "Some achievements are now hidden until your group discovers them." },
+      { type: "new", text: "Show off three favourite achievements in your group's showcase." },
+      { type: "new", text: "Earn a golden Perfect Course when everyone helps finish a whole course." },
+    ],
+  },
+  {
     version: "4.3.0",
     date: "2026-12-22T12:00:00Z",
     title: "Group achievements",
