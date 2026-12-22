@@ -67,6 +67,7 @@
     player.addEventListener("playing", () => { if (!on) { on = true; beat(true); } });
     player.addEventListener("timeupdate", () => { if (on && Date.now() - last >= 30000) beat(false); });
     ["pause", "waiting", "ended", "emptied"].forEach((e) => player.addEventListener(e, stop));
+    window.addEventListener("pagehide", stop); // best effort: save the last seconds when leaving
   }
 
   // --- group dashboard ---

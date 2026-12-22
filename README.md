@@ -105,6 +105,10 @@ Run `20261222000000_achievements.sql` once, then `supabase/achievement_catalog.s
 
 **Secret, showcase, Perfect Course (4.4.0):** run `20261223000000_advanced_achievements.sql`, then the private secrets SQL (kept out of this repository so nobody can read the rules; without it there are simply no secrets). The showcase holds up to three unlocked achievements. Perfect Course needs every episode watched (at least 40%, and 60 seconds) by some member, and every member (at least two) to have done at least one of them. Watch time from before 4.3.0 does not count for it.
 
+## Time spent (4.6.0)
+
+Run `20261224000000_time_spent.sql` once (after the achievements SQL). The home page then shows the group's watching time, added up over members (two people watching together count twice). Days use Tehran time; weeks run Monday to Sunday. Only time while a video is really playing online counts. Goals are `TIME_GOALS` in `timespent.js`.
+
 ## Versioning
 
 This project follows **Semantic Versioning** (`MAJOR.MINOR.PATCH`). See `CHANGELOG.md` for what changed in each version, and the app version is shown next to the site name.

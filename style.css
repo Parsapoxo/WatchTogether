@@ -3442,3 +3442,19 @@ a.btn {
     padding: 28px 16px 40px;
   }
 }
+
+/* Time spent */
+.time-spent { max-width: 560px; margin: 36px auto 0; padding: 18px 20px; background: var(--surface); border: 1px solid #ffffff14; border-radius: 18px; text-align: center; }
+.time-spent[hidden] { display: none; }
+.time-spent h2 { margin: 0 0 14px; font-size: 1rem; text-align: left; }
+.ts-rings { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 16px; }
+.ts-rings figure { margin: 0; width: 112px; }
+.ts-rings b { display: block; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.ts-ring { position: relative; width: 96px; height: 96px; margin: 0 auto; }
+.ts-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 8; }
+.ts-ring circle { stroke: #ffffff1f; }
+.ts-ring .ts-fill { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; transition: stroke-dashoffset .9s ease; }
+.ts-ring span { position: absolute; inset: 0; display: grid; place-content: center; font-size: .78rem; line-height: 1.35; color: var(--muted); }
+.ts-rings figcaption { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.ts-note { margin: 12px 0 0; font-size: .8rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ts-ring .ts-fill { transition: none; } }

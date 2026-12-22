@@ -8,6 +8,15 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.6.0]
+
+### Added
+- "Time spent" card on the home page: the group's watching time today, this week and last week (Monday to Sunday, Tehran time) against goals of 30 minutes a day and 3 hours a week.
+- The last seconds are sent when the watch page is closed (best effort).
+
+### Database
+- Run `supabase/migrations/20261224000000_time_spent.sql` (additive: table `watch_log`, a trigger on `watch_time`, function `time_spent()`).
+
 ## [4.5.1]
 
 ### Fixed

@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.6.0",
+    date: "2026-12-23T12:00:00Z",
+    title: "Time spent",
+    items: [
+      { type: "new", text: "See how long your group watched today, this week and last week, with daily and weekly goals." }
+    ]
+  },
+  {
     version: "4.5.1",
     date: "2026-12-22T11:00:00Z",
     title: "Watching time is back",
