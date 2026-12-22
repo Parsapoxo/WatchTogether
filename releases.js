@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.5.1",
+    date: "2026-12-22T11:00:00Z",
+    title: "Watching time is back",
+    items: [
+      { type: "fixed", text: "Episodes watched before accounts existed now count in the dashboard's watching time." }
+    ]
+  },
+  {
     version: "4.5.0",
     date: "2026-12-22T10:36:00Z",
     title: "A tidier achievements page",

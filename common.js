@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "4.5.0";
+const APP_VERSION = "4.5.1";
 const MAX_MEMBERS = 4; // group size; the database enforces the same number
 
 let _sbClient = null;
