@@ -28,7 +28,7 @@
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", "Achievement unlocked");
-    el.innerHTML = `<div class="ach-reveal-box">${icon(a)}<small>${a.category === "secret" ? "Secret discovered" : "Perfect Course unlocked"}</small><h2>${esc(a.title)}</h2><p>${esc(a.description || "")}</p><small>${a.rarity}${a.unlocked_at ? ", " + day(a.unlocked_at) : ""}</small><button type="button" class="btn btn-primary">Awesome</button></div>`;
+    el.innerHTML = `<div class="ach-reveal-box">${medal(a)}<small>${a.category === "secret" ? "Secret discovered" : "Perfect Course unlocked"}</small><h2>${esc(a.title)}</h2><p>${esc(a.description || "")}</p><small>${a.rarity}${a.unlocked_at ? ", " + day(a.unlocked_at) : ""}</small><button type="button" class="btn btn-primary">Awesome</button></div>`;
     el.querySelector("button").onclick = () => { el.remove(); seen([a]); reveal(rest); };
     host.appendChild(el);
     el.querySelector("button").focus();
@@ -45,7 +45,7 @@
     const el = document.createElement("div");
     el.className = "ach-toast ach-" + a.rarity;
     el.setAttribute("role", "status");
-    el.innerHTML = `${icon(a)}<div><small>Achievement unlocked, ${a.rarity}</small><b>${esc(a.title)}</b>${more ? `<small>and ${more} more</small>` : ""}</div><button type="button" aria-label="Dismiss">×</button>`;
+    el.innerHTML = `${medal(a)}<div><small>Achievement unlocked, ${a.rarity}</small><b>${esc(a.title)}</b>${more ? `<small>and ${more} more</small>` : ""}</div><button type="button" aria-label="Dismiss">×</button>`;
     el.querySelector("button").onclick = () => {
       el.remove();
       seen(plain);
@@ -74,31 +74,52 @@
   let items = [], rarity = "all", showcase = null; // null: the 4.4.0 SQL is not installed
   const amount = (a, v) => (["seconds", "combined"].includes(a.metric) ? (v / 3600).toFixed(1) + " h"
     : ["night", "early"].includes(a.metric) ? Math.floor(v / 60) + " min" : v);
-  const card = (a) => {
-    if (a.hidden) return `<article class="ach-card ach-hidden locked">${icon(a)}<h4>???</h4><p>A secret achievement. Keep watching to discover it.</p></article>`;
-    const pct = Math.floor((a.value / a.target) * 100);
-    return `<article class="ach-card ach-${a.rarity} ach-cat-${a.category} ${a.unlocked_at ? "" : "locked"}">${icon(a)}<h4>${esc(a.title)}</h4><p>${esc(a.description)}</p><small class="ach-rarity">${a.rarity}</small>` +
-      (a.unlocked_at ? `<small>Unlocked ${new Date(a.unlocked_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}</small>`
-        : `<progress max="100" value="${pct}"></progress><small>${amount(a, a.value)} / ${amount(a, a.target)} (locked)</small>`) + "</article>";
+  const medal = (a) => `<span class="ach-medal">${icon(a)}</span>`;
+  const percent = (a) => Math.min(100, Math.floor((a.value / a.target) * 100) || 0);
+  const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
+  const CATEGORIES = { perfect: "Perfect Course", watching: "Watching", consistency: "Consistency", group: "Together", special: "Special", secret: "Secrets" };
+  let status = "all";
+  const row = (a) => {
+    const done = !!a.unlocked_at;
+    return `<li class="ach-row ach-${a.rarity} ach-cat-${a.category} ${done ? "" : "locked"}">${medal(a)}<div class="ach-body"><h4>${esc(a.title)}</h4><p>${esc(a.description)}</p>` +
+      (done ? `<div class="ach-meta"><span class="ach-rarity">${a.rarity}</span><span>Unlocked ${day(a.unlocked_at)}</span></div>`
+        : `<progress max="100" value="${percent(a)}" aria-label="${esc(a.title)} progress"></progress><div class="ach-meta"><span class="ach-rarity">${a.rarity}</span><span>${amount(a, a.value)} / ${amount(a, a.target)}</span></div>`) + "</div></li>";
   };
+  // all still-hidden secrets share one row, so they don't fill the page with question marks
+  const secretRow = (n) => `<li class="ach-row ach-hidden locked">${medal({ category: "secret" })}<div class="ach-body"><h4>${n} hidden ${n === 1 ? "achievement" : "achievements"}</h4><p>Keep watching to discover ${n === 1 ? "it" : "them"}.</p></div></li>`;
+  const pill = (attr, value, label, on) => `<button type="button" data-${attr}="${value}" aria-pressed="${on}">${label}</button>`;
   function draw() {
     const done = items.filter((a) => a.unlocked_at);
-    const recent = [...done].sort((a, b) => b.unlocked_at.localeCompare(a.unlocked_at)).slice(0, 3);
-    const list = items.filter((a) => rarity === "all" || a.rarity === rarity);
-    panel.innerHTML = `<p><b>${done.length} of ${items.length}</b> unlocked (${Math.round((done.length / items.length) * 100)}%)</p>` +
-      (recent.length ? `<h3>Recently unlocked</h3><div class="ach-grid">${recent.map(card).join("")}</div>` : "") +
-      `<div class="ach-filters">${["all", "common", "uncommon", "rare", "epic", "legendary"].map((r) => `<button type="button" data-r="${r}" aria-pressed="${r === rarity}">${r}</button>`).join("")}</div>` +
-      ["perfect", "watching", "consistency", "group", "special", "secret"].map((c) => {
-        const g = list.filter((a) => a.category === c);
-        return g.length ? `<h3>${c[0].toUpperCase() + c.slice(1)}</h3><div class="ach-grid">${g.map(card).join("")}</div>` : "";
-      }).join("");
-    panel.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rarity = b.dataset.r; draw(); }));
+    const total = items.length || 1;
+    const next = items.filter((a) => !a.unlocked_at && !a.hidden && percent(a) > 0).sort((a, b) => percent(b) - percent(a)).slice(0, 3);
+    const list = items.filter((a) => (rarity === "all" || a.rarity === rarity) && (status === "all" || (status === "unlocked") === !!a.unlocked_at));
+    const groups = Object.keys(CATEGORIES).map((c) => {
+      const g = list.filter((a) => a.category === c);
+      if (!g.length) return "";
+      const all = items.filter((a) => a.category === c);
+      const open = g.filter((a) => !a.hidden).sort((a, b) => !!b.unlocked_at - !!a.unlocked_at || percent(b) - percent(a));
+      const secrets = g.length - open.length;
+      return `<section class="glass-card ach-group"><header><h3>${CATEGORIES[c]}</h3><span>${all.filter((a) => a.unlocked_at).length} / ${all.length}</span></header><ul class="ach-list">${open.map(row).join("")}${secrets ? secretRow(secrets) : ""}</ul></section>`;
+    }).join("");
+    panel.innerHTML = `<section class="glass-card ach-summary"><div class="ach-total"><p><b>${done.length}</b> of ${items.length} unlocked</p><span>${Math.round((done.length / total) * 100)}%</span></div>` +
+      `<progress max="${total}" value="${done.length}" aria-label="Achievements unlocked"></progress><div class="ach-tiers">` +
+      RARITIES.map((r) => {
+        const t = items.filter((a) => a.rarity === r && !a.hidden);
+        return `<button type="button" class="ach-${r}" data-r="${r}" aria-pressed="${r === rarity}"><i></i><span>${r}</span><b>${t.filter((a) => a.unlocked_at).length}/${t.length}</b></button>`;
+      }).join("") + "</div></section>" +
+      (next.length ? `<section class="glass-card ach-group ach-next"><header><h3>Almost there</h3></header><ul class="ach-list">${next.map(row).join("")}</ul></section>` : "") +
+      `<div class="ach-filters" role="group" aria-label="Show">${["all", "unlocked", "locked"].map((v) => pill("s", v, v, v === status)).join("")}</div>` +
+      (groups || `<p class="ach-none">No achievements match this filter.</p>`);
+    // tapping the selected rarity again clears it
+    panel.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rarity = rarity === b.dataset.r ? "all" : b.dataset.r; draw(); }));
+    panel.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { status = b.dataset.s; draw(); }));
     const mini = document.getElementById("ach-recent");
-    if (mini) mini.innerHTML = recent.length ? `<h3>Recent achievements</h3><div class="ach-grid">${recent.map(card).join("")}</div>` : "";
+    const recent = [...done].sort((a, b) => b.unlocked_at.localeCompare(a.unlocked_at)).slice(0, 3);
+    if (mini) mini.innerHTML = recent.length ? `<section class="glass-card ach-group"><header><h3>Recent achievements</h3></header><ul class="ach-list">${recent.map(row).join("")}</ul></section>` : "";
   }
   // --- showcase (overview tab) ---
   const slot = (a) => a
-    ? `<article class="show-slot ach-${a.rarity} ach-cat-${a.category}">${icon(a)}<b>${esc(a.title)}</b><small class="ach-rarity">${a.rarity}</small><small>Unlocked ${day(a.unlocked_at)}</small></article>`
+    ? `<article class="show-slot ach-${a.rarity} ach-cat-${a.category}">${medal(a)}<b>${esc(a.title)}</b><small class="ach-rarity">${a.rarity}</small><small>Unlocked ${day(a.unlocked_at)}</small></article>`
     : `<article class="show-slot empty"><span aria-hidden="true">+</span><small>Pick an achievement to show off</small></article>`;
   function drawShowcase() {
     const box = document.getElementById("showcase");
@@ -113,7 +134,7 @@
     const dlg = document.createElement("dialog");
     dlg.className = "dash-dialog glass-card show-dialog";
     dlg.setAttribute("aria-label", "Edit showcase");
-    dlg.innerHTML = `<h2>Edit Showcase</h2><p class="show-count"></p><div class="show-options">${done.map((a) => `<button type="button" class="ach-${a.rarity}" data-id="${esc(a.id)}">${icon(a)}<span>${esc(a.title)}</span></button>`).join("") || "<p>Nothing unlocked yet. Watch together to earn your first achievement.</p>"}</div><p class="form-error" role="alert" hidden></p><div class="confirm-actions"><button type="button" class="btn btn-ghost" data-act="cancel">Cancel</button><button type="button" class="btn btn-primary" data-act="save">Save</button></div>`;
+    dlg.innerHTML = `<h2>Edit Showcase</h2><p class="show-count"></p><div class="show-options">${done.map((a) => `<button type="button" class="ach-${a.rarity}" data-id="${esc(a.id)}">${medal(a)}<span>${esc(a.title)}</span></button>`).join("") || "<p>Nothing unlocked yet. Watch together to earn your first achievement.</p>"}</div><p class="form-error" role="alert" hidden></p><div class="confirm-actions"><button type="button" class="btn btn-ghost" data-act="cancel">Cancel</button><button type="button" class="btn btn-primary" data-act="save">Save</button></div>`;
     const sync = () => {
       dlg.querySelector(".show-count").textContent = `${chosen.size} of 3 selected. Tap a selected one to remove it.`;
       dlg.querySelectorAll("[data-id]").forEach((b) => {
