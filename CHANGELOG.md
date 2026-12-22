@@ -8,6 +8,14 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.7.0]
+
+### Added
+- Seven achievements for the daily (30 min) and weekly (3 h) watching goals, including streaks. Past history counts.
+
+### Database
+- Run `supabase/migrations/20261225000000_time_goal_achievements.sql` after the 4.6.0 one.
+
 ## [4.6.0]
 
 ### Added

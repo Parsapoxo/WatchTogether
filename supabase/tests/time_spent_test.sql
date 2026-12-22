@@ -33,3 +33,20 @@ do $$ begin
   if (time_spent()->>'week')::int <> 0 or exists (select 1 from watch_log) then raise 'other group visible'; end if;
 end $$;
 \echo TIME SPENT OK
+
+-- goal achievements: 7 goal days in a row and 4 full weeks in a row
+reset role;
+delete from watch_log where group_id = :'g';
+insert into watch_log(group_id, day, seconds)
+  select :'g', date '2026-11-02' + i, 1800 from generate_series(0, 27) i;  -- 30 min x 7 = 3.5 h a week
+do $$ declare m jsonb; begin
+  select _time_metrics(group_id) into m from watch_log limit 1;
+  if m <> '{"goal_days":28,"goal_weeks":4,"goal_day_streak":28,"goal_week_streak":4}'::jsonb then raise 'metrics %', m; end if;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'a', false);
+do $$ begin
+  if (select count(*) from jsonb_array_elements(achievements_overview()->'items') x
+      where x->>'id' like 'goal%' and x->>'unlocked_at' is not null) <> 5 then raise 'unlocks'; end if;
+end $$;
+\echo GOAL ACHIEVEMENTS OK

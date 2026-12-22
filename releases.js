@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.7.0",
+    date: "2026-12-23T13:00:00Z",
+    title: "Goal achievements",
+    items: [
+      { type: "new", text: "Seven new achievements for reaching your daily and weekly watching goals." }
+    ]
+  },
+  {
     version: "4.6.0",
     date: "2026-12-23T12:00:00Z",
     title: "Time spent",
