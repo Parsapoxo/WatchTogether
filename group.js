@@ -392,6 +392,63 @@ async function loadSection(name) {
   try { await loaders[name](); } catch (e) { handleFailure(name, e); if (state[name] === null) state[name] = []; }
 }
 
+// ---------------------------------------------------------------- missing episode lengths
+
+// Progress imported from before 4.0 has no episode length, so it can't count as watching time.
+// Read it from each video's metadata (only the header is downloaded) and save it once.
+function readDuration(url) {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const done = (d) => {
+      clearTimeout(timer);
+      v.onloadedmetadata = v.onerror = null;
+      v.removeAttribute("src");
+      try { v.load(); } catch (e) { /* nothing to release */ }
+      resolve(cleanDuration(d));
+    };
+    const timer = setTimeout(() => done(null), 20000);
+    v.onloadedmetadata = () => done(v.duration);
+    v.onerror = () => done(null);
+    v.preload = "metadata";
+    v.src = url;
+  });
+}
+
+let backfilling = false;
+async function backfillDurations() {
+  if (backfilling || !state.info) return;
+  const sb = initSupabase();
+  const gid = state.info.group_id;
+  const urls = new Map(VIDEO_LIST.map((v) => [v.id, v.url]));
+  // "=== null": an old database without the column gives undefined, and is left alone
+  const queue = (state.progress || []).filter((r) => r.duration_seconds === null && r.fraction > 0 && urls.has(r.video_id)).map((r) => r.video_id);
+  if (!sb || !queue.length) return;
+  backfilling = true;
+  let saved = 0;
+  const worker = async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      const duration = await readDuration(urls.get(id));
+      if (!duration) continue;
+      try {
+        const { error } = await withTimeout(sb.from("group_course_progress").update({ duration_seconds: duration })
+          .eq("group_id", gid).eq("video_id", id), SUPABASE_TIMEOUT_MS);
+        if (error) throw error;
+      } catch (e) {
+        console.error("Couldn't save an episode length:", e);
+        queue.length = 0; // try again on the next visit
+        return;
+      }
+      const row = state.progress.find((r) => r.video_id === id);
+      if (row) row.duration_seconds = duration;
+      if (++saved % 10 === 0) safe(renderStats);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  backfilling = false;
+  if (saved) safe(renderStats);
+}
+
 // ---------------------------------------------------------------- statistics (from real rows only)
 
 function computeStats() {
@@ -1264,6 +1321,7 @@ async function start() {
   renderAll(); // skeletons while the rest loads
   await Promise.all([loadSection("progress"), loadSection("activity"), loadSection("notes")]);
   renderAll();
+  backfillDurations();
   startLive();
   pollForFriend();
 }

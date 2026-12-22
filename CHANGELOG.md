@@ -8,6 +8,14 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.5.1]
+
+### Fixed
+- Watching time stayed empty for progress imported from before 4.0, because those rows have no episode length. The group dashboard now reads missing lengths from the videos and saves them once.
+
+### Manual (optional)
+- `supabase/manual/credit_imported_watch_time.sql` credits imported, completed episodes as watch time for two members, so hour and teamwork achievements count them. No schema changes.
+
 ## [4.5.0]
 
 ### Changed
