@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.9.0",
+    date: "2026-12-23T18:00:00Z",
+    title: "A tidier home page",
+    items: [
+      { type: "improved", text: "Up next and your group's watching time now share one compact card." }
+    ]
+  },
+  {
     version: "4.8.0",
     date: "2026-12-23T16:00:00Z",
     title: "Picture editor",

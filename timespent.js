@@ -1,4 +1,4 @@
-// "Time spent" card on the home page. Reads the group's totals from time_spent().
+// "Time spent" strip inside the Up next card on the home page. Reads the group's totals from time_spent().
 const TIME_GOALS = { daily: 30 * 60, weekly: 3 * 60 * 60 }; // seconds
 
 function formatSpent(s) {
@@ -13,9 +13,9 @@ function formatSpent(s) {
   const group = getMyGroupId();
   const sb = box && group && initSupabase();
   if (!sb) return;
-  const RINGS = [["today", "Today", "daily", "30 min"], ["week", "This week", "weekly", "3 h"], ["lastWeek", "Last week", "weekly", "3 h"]];
-  box.innerHTML = `<h2>Time spent</h2><div class="ts-rings">${RINGS.map(([key, label, , goal]) =>
-    `<figure data-key="${key}"><b>–</b><div class="ts-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="ts-fill" cx="50" cy="50" r="44" pathLength="100"/></svg><span>Goal<br>${goal}</span></div><figcaption>${label}</figcaption></figure>`).join("")}</div><p class="ts-note" hidden></p>`;
+  const STATS = [["today", "Today", "daily", "30 min"], ["week", "This week", "weekly", "3 h"], ["lastWeek", "Last week", "weekly", "3 h"]];
+  box.innerHTML = `<h2>Time spent</h2><dl class="ts-stats">${STATS.map(([key, label, , goal]) =>
+    `<div data-key="${key}"><dt>${label}</dt><dd><b>–</b><div class="ts-bar" aria-hidden="true"><i></i></div><span>Goal ${goal}</span></dd></div>`).join("")}</dl><p class="ts-note" hidden></p>`;
   box.hidden = false;
   const note = box.querySelector(".ts-note");
   let loadedAt = 0;
@@ -24,13 +24,11 @@ function formatSpent(s) {
     try {
       const { data, error } = await withTimeout(sb.rpc("time_spent"), SUPABASE_TIMEOUT_MS);
       if (error || !data) throw error;
-      for (const [key, , goal] of RINGS) {
-        const fig = box.querySelector(`[data-key="${key}"]`);
+      for (const [key, , goal] of STATS) {
+        const cell = box.querySelector(`[data-key="${key}"]`);
         const part = Math.min(1, data[key] / TIME_GOALS[goal]);
-        fig.querySelector("b").textContent = formatSpent(data[key]);
-        const fill = fig.querySelector(".ts-fill");
-        fill.style.strokeDashoffset = 100 - part * 100;
-        fill.style.opacity = part > 0 ? 1 : 0;
+        cell.querySelector("b").textContent = formatSpent(data[key]);
+        cell.querySelector(".ts-bar i").style.width = part * 100 + "%";
       }
       note.hidden = true;
     } catch (e) {
