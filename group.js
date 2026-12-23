@@ -269,31 +269,7 @@ async function resolveAvatarUrls() {
   }
 }
 
-// center-crops to a square and shrinks to 256 px, so uploads stay tiny (bucket limit: 1 MB)
-function pictureToBlob(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const side = Math.min(img.naturalWidth, img.naturalHeight);
-        if (!side) throw new Error("empty picture");
-        const out = Math.min(256, side);
-        const c = document.createElement("canvas");
-        c.width = c.height = out;
-        c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, out, out);
-        c.toBlob((blob) => {
-          if (blob && blob.type === "image/webp") return resolve(blob);
-          c.toBlob((jpeg) => (jpeg ? resolve(jpeg) : reject(new Error("could not read the picture"))), "image/jpeg", 0.88);
-        }, "image/webp", 0.88);
-      } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("could not read the picture")); };
-    img.src = url;
-  });
-}
-
-// kind: "user" (your own picture) or "group". file === null removes the picture.
+// kind: "user" (your own picture) or "group". file is the finished picture; null removes it.
 async function changeAvatar(kind, file) {
   const sb = initSupabase();
   if (!sb || !state.info) throw new Error("service_unavailable");
@@ -301,9 +277,7 @@ async function changeAvatar(kind, file) {
   const old = isGroup ? state.info.avatar_path : (state.info.members.find((m) => m.is_me) || {}).avatar_path;
   let path = null;
   if (file) {
-    if (!/^image\//.test(file.type)) throw new Error("file type");
-    if (file.size > 12 * 1024 * 1024) throw new Error("too large");
-    const blob = await pictureToBlob(file);
+    const blob = file; // already checked, edited and shrunk by the picture editor
     const ext = blob.type === "image/webp" ? "webp" : "jpg";
     path = (isGroup ? "groups/" + state.info.group_id : "users/" + state.info.my_id) + "/avatar-" + Date.now() + "." + ext;
     const up = await withTimeout(sb.storage.from("avatars").upload(path, blob, { contentType: blob.type, cacheControl: "3600", upsert: false }), 20000);
@@ -327,7 +301,14 @@ function pickPicture(kind, onError) {
   input.addEventListener("change", async () => {
     const f = input.files && input.files[0];
     if (!f) return;
-    try { await changeAvatar(kind, f); } catch (e) { console.error(e); onError(userMessage(e)); }
+    try {
+      await openImageEditor(f, {
+        shape: kind === "group" ? "square" : "circle",
+        title: kind === "group" ? "Edit group picture" : "Edit your picture",
+        onSave: (blob) => changeAvatar(kind, blob),
+        errorText: userMessage
+      });
+    } catch (e) { console.error(e); onError(userMessage(e)); }
   });
   input.click();
 }

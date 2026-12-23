@@ -24,6 +24,15 @@
 
 const RELEASES = [
   {
+    version: "4.8.0",
+    date: "2026-12-23T16:00:00Z",
+    title: "Picture editor",
+    items: [
+      { type: "new", text: "Crop, zoom, rotate, flip and adjust your profile or group picture before saving it." },
+      { type: "improved", text: "New pictures look sharper." }
+    ]
+  },
+  {
     version: "4.7.0",
     date: "2026-12-23T13:00:00Z",
     title: "Goal achievements",
