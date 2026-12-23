@@ -24,6 +24,15 @@
 
 const RELEASES = [
   {
+    version: "4.11.0",
+    date: "2026-12-23T18:00:00Z",
+    title: "New watching goals",
+    items: [
+      { type: "improved", text: "Goals are now 20 minutes a day, 2 hours a week and 8 hours a month." },
+      { type: "new", text: "See how long your group watched this month (it replaces last week)." }
+    ]
+  },
+  {
     version: "4.10.0",
     date: "2026-12-23T17:25:00Z",
     title: "Two new courses",

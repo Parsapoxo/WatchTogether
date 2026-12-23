@@ -8,6 +8,16 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.11.0]
+
+### Changed
+- "Time spent" goals are now 20 minutes a day, 2 hours a week and 8 hours a month.
+- "This month" (calendar month, Tehran time) replaces "Last week".
+- The daily and weekly goal achievements use the new goals.
+
+### Database
+- Run `supabase/migrations/20261226000000_new_time_goals.sql` so the achievements match the new goals.
+
 ## [4.10.0]
 
 ### Added
