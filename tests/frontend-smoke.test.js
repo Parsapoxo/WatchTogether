@@ -97,7 +97,7 @@ async function open(page, { mock, seed = {}, search = "", hash = "" }) {
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {}, addListener() {} }));
     }
   });
-  await sleep(700); dom.errors = errors; return dom;
+  await sleep(1800); dom.errors = errors; return dom;
 }
 const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: "Parsa", groupId: g } });
 

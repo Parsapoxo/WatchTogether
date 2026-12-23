@@ -8,6 +8,14 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.8.0]
+
+### Added
+- Picture editor for profile and group pictures: crop (1:1, 4:3, 16:9, free), zoom, drag, rotate, flip, brightness/contrast/saturation and a live preview. Nothing is uploaded until "Save changes".
+
+### Changed
+- Uploaded pictures are now up to 512 px (was 256 px). No database change.
+
 ## [4.7.0]
 
 ### Added
