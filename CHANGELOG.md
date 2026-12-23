@@ -8,6 +8,15 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.10.0]
+
+### Added
+- New course "Python Requests" (7 episodes).
+- New course "JavaScript", marked as coming soon.
+
+### Database
+- Run `supabase/achievement_catalog.sql` again so the new episodes count toward achievements.
+
 ## [4.9.0]
 
 ### Changed

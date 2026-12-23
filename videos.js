@@ -586,6 +586,56 @@ const COURSES = [
     ]
   },
   {
+    id: "python-requests",
+    title: "Python Requests",
+    logo: "assets/requests.png",
+    source: { name: "Codeyad", url: "https://codeyad.com/" },
+    sections: [
+      {
+        id: "python-requests-basics",
+        title: "Getting Started",
+        totalEpisodes: 7,
+        episodes: [
+          {
+            id: "req-1",
+            title: "The concept of HTTP",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/6c34b036-af97-4d20-b85c-ceccfdd6de73/1_requests(2).mp4"
+          },
+          {
+            id: "req-2",
+            title: "Examining the request and response",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/b3e01520-76a3-47a8-81fa-878c7b74dde5/2_requestandresponse.mp4"
+          },
+          {
+            id: "req-3",
+            title: "HTTP methods",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/c1295e5a-e289-42eb-8c22-7a27a33c72a9/3_httpmethods.mp4"
+          },
+          {
+            id: "req-4",
+            title: "Reviewing login operations",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/873eb3e5-745c-48db-bd2d-7c1e067f8e16/4_requests(5).mp4"
+          },
+          {
+            id: "req-5",
+            title: "Installing Tools",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/fc18a813-72aa-476f-ba49-0882dbceec38/5_requests(6).mp4"
+          },
+          {
+            id: "req-6",
+            title: "Sending the first request",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/bd51caf9-36a5-483e-b033-5073bdfce4f3/6_sendingfirstrequest.mp4"
+          },
+          {
+            id: "req-7",
+            title: "A Few Important Points",
+            url: "https://dl.codeyad.com/videos/Courses/a38f0313-ee9a-498a-b3f2-46793e101e1b/Episodes/34328aff-817c-4931-bb55-7f3a4ea6bfbd/7_requests(8).mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
     id: "git",
     title: "Git",
     logo: "assets/git.png",
@@ -769,6 +819,13 @@ const COURSES = [
     id: "css",
     title: "CSS",
     logo: "assets/css.svg",
+    comingSoon: true,
+    sections: []
+  },
+  {
+    id: "javascript",
+    title: "JavaScript",
+    logo: "assets/javascript.svg",
     comingSoon: true,
     sections: []
   }
