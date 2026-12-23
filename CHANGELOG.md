@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.9.0]
+
+### Changed
+- Home page: "Time spent" is now a compact strip at the bottom of the Up next card (progress bars instead of the three rings). Tracking and database are unchanged.
+
 ## [4.8.0]
 
 ### Added

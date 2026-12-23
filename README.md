@@ -107,7 +107,7 @@ Run `20261222000000_achievements.sql` once, then `supabase/achievement_catalog.s
 
 ## Time spent (4.6.0)
 
-Run `20261224000000_time_spent.sql` once (after the achievements SQL). The home page then shows the group's watching time, added up over members (two people watching together count twice). Days use Tehran time; weeks run Monday to Sunday. Only time while a video is really playing online counts. Goals are `TIME_GOALS` in `timespent.js`.
+Run `20261224000000_time_spent.sql` once (after the achievements SQL). The home page then shows, at the bottom of the Up next card, the group's watching time, added up over members (two people watching together count twice). Days use Tehran time; weeks run Monday to Sunday. Only time while a video is really playing online counts. Goals are `TIME_GOALS` in `timespent.js`.
 
 Run `20261225000000_time_goal_achievements.sql` for the goal achievements (4.7.0). Changing a goal means changing it there and in `timespent.js`.
 
