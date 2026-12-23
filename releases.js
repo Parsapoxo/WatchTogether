@@ -24,6 +24,15 @@
 
 const RELEASES = [
   {
+    version: "4.10.0",
+    date: "2026-12-23T17:25:00Z",
+    title: "Two new courses",
+    items: [
+      { type: "new", text: "Python Requests is here, with 7 episodes." },
+      { type: "new", text: "JavaScript is on the way (coming soon)." }
+    ]
+  },
+  {
     version: "4.9.0",
     date: "2026-12-23T18:00:00Z",
     title: "A tidier home page",
