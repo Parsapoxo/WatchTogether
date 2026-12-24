@@ -1,4 +1,4 @@
-# Together
+# Course Together
 
 A site where you and a friend watch a video at the same time — when one of you pauses/plays/seeks, the same thing happens for the others. Anyone can register; friends form private **groups** of up to four with its own progress and chat.
 
@@ -27,7 +27,7 @@ A site where you and a friend watch a video at the same time — when one of you
 
 1. Go to [supabase.com](https://supabase.com) and sign up with GitHub or email.
 2. Click "New project".
-3. Give it a name (e.g. `watch-together`), set a database password (you only need to save it somewhere, you won't need it again), and pick a nearby region.
+3. Give it a name (e.g. `course-together`), set a database password (you only need to save it somewhere, you won't need it again), and pick a nearby region.
 4. Wait a few minutes for the project to finish setting up.
 
 ## Step 2: Create the database (accounts, groups, progress, chat)

@@ -1,6 +1,6 @@
 {
-  "name": "Together",
-  "short_name": "Together",
+  "name": "Course Together",
+  "short_name": "Course Together",
   "description": "Watch course videos in sync with a friend.",
   "start_url": "./",
   "scope": "./",

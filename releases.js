@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.12.0",
+    date: "2026-12-24T11:00:00Z",
+    title: "A new name",
+    items: [
+      { type: "improved", text: "The site is now called Course Together." }
+    ]
+  },
+  {
     version: "4.11.1",
     date: "2026-12-24T08:37:00Z",
     title: "No more page jumping",

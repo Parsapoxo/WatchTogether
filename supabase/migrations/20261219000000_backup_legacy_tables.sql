@@ -1,4 +1,4 @@
--- WatchTogether 4.0.0 - step 1 of 2: back up the legacy shared tables.
+-- Course Together 4.0.0 - step 1 of 2: back up the legacy shared tables.
 --
 -- Non-destructive: it only COPIES `progress` and `messages` into backup tables.
 -- The originals are not touched, so the live (main) site keeps working.
