@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.11.1",
+    date: "2026-12-24T08:37:00Z",
+    title: "No more page jumping",
+    items: [
+      { type: "fixed", text: "The page stays still when you switch between sections." }
+    ]
+  },
+  {
     version: "4.11.0",
     date: "2026-12-23T18:00:00Z",
     title: "New watching goals",

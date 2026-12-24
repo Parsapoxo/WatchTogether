@@ -30,6 +30,13 @@ html {
   background-image: radial-gradient(1200px 600px at 50% -10%, #17382b 0%, var(--bg) 60%);
   background-repeat: no-repeat;
   background-attachment: fixed;
+  /* Keep room for the scrollbar even on short views, so switching sections doesn't shift the page sideways. */
+  scrollbar-gutter: stable;
+}
+
+/* The watch page never scrolls, so it needs no scrollbar space. */
+html:has(> body.room-page) {
+  scrollbar-gutter: auto;
 }
 
 body {

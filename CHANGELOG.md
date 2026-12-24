@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
 
+## [4.11.1]
+
+### Fixed
+- The page no longer jumps sideways when switching between short and scrollable sections (the scrollbar space is now reserved, except on the watch page).
+
 ## [4.11.0]
 
 ### Changed
