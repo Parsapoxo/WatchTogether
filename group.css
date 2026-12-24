@@ -11,6 +11,16 @@
 .sk-row { height: 44px; } .sk-note { height: 130px; } .sk-course { height: 96px; }
 .sk-stat { height: 130px; } .sk-continue { height: 210px; }
 
+/* ---------- page loading ---------- */
+.dash-loading { display: grid; justify-items: center; gap: 16px; padding: 90px 16px; color: var(--muted); font-size: .9rem; }
+.dash-loading[hidden] { display: none; }
+.dash-loading p { margin: 0; }
+.dash-loading-dots { display: flex; gap: 14px; }
+.dash-loading-dots span { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); animation: dashDot 1s ease-in-out infinite; }
+.dash-loading-dots span + span { background: var(--friend); animation-delay: .5s; }
+@keyframes dashDot { 0%, 100% { transform: scale(.65); opacity: .4; } 50% { transform: scale(1.15); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dash-loading-dots span { animation: none; } }
+
 /* ---------- hero ---------- */
 .dash-hero { display: flex; align-items: center; gap: 24px; padding: 26px 28px; margin-bottom: 16px; position: relative; overflow: hidden; }
 .dash-hero::before { content: ""; position: absolute; inset: -40% auto auto -10%; width: 360px; height: 360px; background: radial-gradient(circle, rgba(232,73,90,.14), transparent 65%); pointer-events: none; }

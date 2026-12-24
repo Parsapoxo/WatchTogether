@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.12.1",
+    date: "2026-12-24T13:41:00Z",
+    title: "No more empty dashboard",
+    items: [
+      { type: "fixed", text: "A loading animation now shows while your dashboard is opening." }
+    ]
+  },
+  {
     version: "4.12.0",
     date: "2026-12-24T11:00:00Z",
     title: "A new name",

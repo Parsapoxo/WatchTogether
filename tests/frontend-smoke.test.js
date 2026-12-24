@@ -195,6 +195,7 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
     notes: [{ id: "n-a", author_id: "u-parsa", author_name: "Parsa", title: "My <img src=x onerror=window.__xss=1> note", body: "line1\nline2", created_at: ago(500), updated_at: ago(500) },
             { id: "n-b", author_id: "u-sobhan", author_name: "Sobhan", title: "Friend note", body: "hello", created_at: ago(400), updated_at: ago(100) }] });
   d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  check("dashboard: loading animation is gone once loaded", d.window.document.getElementById("dashLoading").hidden);
   const stat = (label) => { const c = [...w.document.querySelectorAll(".stat-card")].find((x) => x.querySelector(".stat-label") && x.querySelector(".stat-label").textContent === label); return c ? c.querySelector(".stat-value").textContent : null; };
   const course1 = eps.C.find((c) => c.id === e1.course);
   check("dash: header shows both members, creation date and the group name fallback", /Parsa & Sobhan/.test($("dashHero").textContent) && /Dec 19, 2026/.test($("dashHero").textContent) && w.document.querySelectorAll(".member-chip:not(.waiting)").length === 2);
@@ -252,6 +253,7 @@ const ACCOUNT = (g) => ({ watchtogether_account: { userId: "u-parsa", username: 
 
   // service unreachable
   m = makeMock({ group: GROUP2, down: true }); d = await open("group.html", { mock: m, seed: ACCOUNT("g-111") }); w = d.window; $ = (id) => w.document.getElementById(id);
+  check("dashboard unreachable: loading animation is gone", d.window.document.getElementById("dashLoading").hidden);
   check("dash offline: friendly notice, no raw error, Continue to courses still offered", !$("groupNotice").hidden && /Can.t reach the service/.test($("groupNotice").textContent) && !!$("continueBtn") && w.localStorage.getItem("watchtogether_account") !== null);
   check("dash offline: no JS errors", d.errors.length === 0, d.errors.join(" | "));
 

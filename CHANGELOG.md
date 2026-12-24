@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [4.12.1]
+
+### Fixed
+- The group dashboard page shows a loading animation instead of an empty page while the group is being fetched.
+
 ## [4.12.0]
 
 ### Changed
