@@ -1270,6 +1270,7 @@ async function start() {
     info = await loadInfo();
   } catch (e) {
     console.error("Couldn't load the group:", e);
+    $("dashLoading").hidden = true;
     if (isSessionError(e)) { showSessionExpired(); return; }
     const n = $("groupNotice");
     n.hidden = false;
@@ -1294,6 +1295,7 @@ async function start() {
     }
     return;
   }
+  $("dashLoading").hidden = true;
   document.querySelector(".dash-nav").hidden = false;
   $("viewNoGroup").hidden = !!info;
   $("viewGroup").hidden = !info;

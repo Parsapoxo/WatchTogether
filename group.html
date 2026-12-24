@@ -41,6 +41,12 @@
   <main class="auth-wrap dash-wrap">
     <div class="notice" id="groupNotice" hidden></div>
 
+    <!-- shown until we know which view to open -->
+    <div class="dash-loading" id="dashLoading" role="status">
+      <div class="dash-loading-dots" aria-hidden="true"><span></span><span></span></div>
+      <p>Loading your dashboard…</p>
+    </div>
+
     <!-- no group yet: create one or join with a code -->
     <section id="viewNoGroup" hidden>
       <div class="auth-intro rise" style="--d:.03s">
