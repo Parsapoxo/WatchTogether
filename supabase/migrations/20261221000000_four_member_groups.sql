@@ -1,4 +1,4 @@
--- WatchTogether 4.2.0 - groups hold up to four people.
+-- Course Together 4.2.0 - groups hold up to four people.
 -- Changes functions only (no table changes, no data deleted). Safe to run more than once.
 -- One invitation code now stays valid until the group is full.
 

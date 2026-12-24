@@ -1,4 +1,4 @@
--- WatchTogether 4.3.0 - group achievements. Additive only. Run once, then run ../achievement_catalog.sql.
+-- Course Together 4.3.0 - group achievements. Additive only. Run once, then run ../achievement_catalog.sql.
 -- Only the SECURITY DEFINER functions write these tables. Watch time is measured with the server clock.
 
 create table public.achievement_courses (course_id text primary key, total_episodes int not null);

@@ -1,4 +1,4 @@
--- WatchTogether 4.4.0 - secret achievements, showcase, Perfect Course. Additive; run once after 4.3.0.
+-- Course Together 4.4.0 - secret achievements, showcase, Perfect Course. Additive; run once after 4.3.0.
 alter table public.achievement_definitions add column secret boolean not null default false;
 alter table public.achievement_courses add column title text;
 update public.achievement_courses set title = case course_id

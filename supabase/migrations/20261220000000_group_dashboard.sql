@@ -1,4 +1,4 @@
--- WatchTogether 4.1.0 - group dashboard.
+-- Course Together 4.1.0 - group dashboard.
 --
 -- ADDITIVE ONLY: adds columns, two tables, a private storage bucket and some functions.
 -- Nothing is deleted. Run it after 20261219000100_groups_and_auth.sql.

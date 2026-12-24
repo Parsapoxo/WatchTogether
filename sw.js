@@ -1,4 +1,4 @@
-// Service worker for Together.
+// Service worker for Course Together.
 // Goal: the site still opens when the network is slow or gone. The files are kept in a cache
 // and are used when the network doesn't answer in time. Online, you always get the newest files.
 // The version comes from the URL (sw.js?v=<APP_VERSION>), so every release gets a fresh cache

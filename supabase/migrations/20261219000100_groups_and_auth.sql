@@ -1,4 +1,4 @@
--- WatchTogether 4.0.0 - step 2 of 2: accounts, two-person groups, private data.
+-- Course Together 4.0.0 - step 2 of 2: accounts, two-person groups, private data.
 --
 -- ADDITIVE ONLY: creates new tables/functions/policies. The legacy `progress` and
 -- `messages` tables are NOT changed here (the live main site still uses them until

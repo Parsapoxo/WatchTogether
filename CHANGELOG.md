@@ -6,7 +6,13 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 - **MINOR** (middle number) goes up when a new feature is added without breaking anything that already worked.
 - **PATCH** (last number) goes up when only a bug is fixed, with no new feature.
 
-The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Together" name.
+The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
+
+## [4.12.0]
+
+### Changed
+- The site is now called "Course Together" (header, page titles, installed app name, accessibility labels, README and code comments).
+- Internal identifiers (repository name and URL, `localStorage` keys, the login address domain) are unchanged, so links, logins and saved data keep working.
 
 ## [4.11.1]
 
