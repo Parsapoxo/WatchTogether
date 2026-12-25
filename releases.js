@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "5.0.0",
+    date: "2026-12-25T09:16:00Z",
+    title: "Group plans",
+    items: [
+      { type: "new", text: "Groups get monthly plans for two, three or four people. Watching together needs an active plan." }
+    ]
+  },
+  {
     version: "4.12.1",
     date: "2026-12-24T13:41:00Z",
     title: "No more empty dashboard",

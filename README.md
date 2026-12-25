@@ -111,6 +111,10 @@ Run `20261224000000_time_spent.sql` once (after the achievements SQL). The home 
 
 Run `20261225000000_time_goal_achievements.sql` for the goal achievements (4.7.0). Then run `20261226000000_new_time_goals.sql` (4.11.0: 20 min a day, 2 h a week). Changing the daily or weekly goal means changing it in the SQL and in `timespent.js`.
 
+## Subscriptions (5.0, in progress)
+
+Groups need a plan (`plans` table) to invite friends and use synced playback. Video links will be served from `episode_sources` to subscribers only. For the database tests run `supabase/tests/subscriptions_test.py` on a fresh database; before the older tests also load `supabase/tests/grant_access.sql`.
+
 ## Versioning
 
 This project follows **Semantic Versioning** (`MAJOR.MINOR.PATCH`). See `CHANGELOG.md` for what changed in each version, and the app version is shown next to the site name.

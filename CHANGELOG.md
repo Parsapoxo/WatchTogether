@@ -8,6 +8,17 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [5.0.0] - unreleased (branch `feature/subscriptions`)
+
+### Breaking
+- Synced playback and invitations now need a group subscription (Duo, Trio or Squad).
+
+### Added (stage 1, database only)
+- Group owner with transfer and automatic fallback, plans, subscriptions, access checks on playback channels, and a protected table for video links.
+
+### Database
+- `supabase/migrations/20261227000000_subscriptions_core.sql`. Do not run it on production yet: the pages that use it are not built.
+
 ## [4.12.1]
 
 ### Fixed
