@@ -44,11 +44,24 @@ const PRECACHE = [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 ];
 
+// Cloudflare Pages redirects page.html to /page, and the browser refuses a redirected response
+// for a page load, so the redirect mark is removed before a response goes into the cache.
+function unredirected(res) {
+  return res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
+}
+
+function precache(cache, url) {
+  return fetch(new Request(url, { cache: "reload" })).then((res) => {
+    if (!res.ok && res.type !== "opaque") throw new Error("Could not cache " + url);
+    return cache.put(url, unredirected(res));
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       // one by one, so a single missing file can't make the whole install fail
-      Promise.all(PRECACHE.map((url) => cache.add(new Request(new URL(url, self.location.href).href, { cache: "reload" })).catch(() => {})))
+      Promise.all(PRECACHE.map((url) => precache(cache, new URL(url, self.location.href).href).catch(() => {})))
     ).then(() => self.skipWaiting())
   );
 });
@@ -81,12 +94,18 @@ self.addEventListener("fetch", (event) => {
 
 function lookup(req) {
   // a page like room.html?video=abc should find the cached room.html when offline
-  return caches.match(req, { ignoreSearch: req.mode === "navigate" });
+  // (and /room, the address Cloudflare Pages uses, is the same page)
+  const navigate = req.mode === "navigate";
+  return caches.match(req, { ignoreSearch: navigate }).then((cached) => {
+    const url = new URL(req.url);
+    if (cached || !navigate || !/\/[^/.]+$/.test(url.pathname)) return cached;
+    return caches.match(url.origin + url.pathname + ".html");
+  });
 }
 
 function store(req, res) {
   if (res && (res.ok || res.type === "opaque")) {
-    const copy = res.clone();
+    const copy = unredirected(res.clone());
     caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
   }
 }

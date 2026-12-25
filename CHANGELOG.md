@@ -8,6 +8,10 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [5.2.1] - unreleased (branch `feature/subscriptions`)
+
+Includes 4.12.2 from `main`.
+
 ## [5.2.0] - unreleased (branch `feature/subscriptions`)
 
 ### Added
@@ -34,6 +38,11 @@ The current version number lives in `common.js` (the `APP_VERSION` variable) and
 
 ### Database
 - `supabase/migrations/20261227000000_subscriptions_core.sql`. Do not run it on production yet: the pages that use it are not built.
+
+## [4.12.2]
+
+### Fixed
+- Works on hosts that serve `page.html` as `/page` (Cloudflare Pages): the offline cache no longer stores redirected responses, and signing in returns to the page you came from.
 
 ## [4.12.1]
 

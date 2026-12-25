@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "5.2.1",
+    date: "2026-12-25T14:06:00Z",
+    title: "Ready for a new home",
+    items: [
+      { type: "fixed", text: "Signing in and offline opening now work on the new hosting too." }
+    ]
+  },
+  {
     version: "5.2.0",
     date: "2026-12-25T09:49:00Z",
     title: "E-mail verification",
@@ -45,6 +53,14 @@ const RELEASES = [
     title: "Group plans",
     items: [
       { type: "new", text: "Groups get monthly plans for two, three or four people. Watching together needs an active plan." }
+    ]
+  },
+  {
+    version: "4.12.2",
+    date: "2026-12-25T14:06:00Z",
+    title: "Ready for a new home",
+    items: [
+      { type: "fixed", text: "Signing in and offline opening now work on the new hosting too." }
     ]
   },
   {
