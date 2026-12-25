@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "5.1.0",
+    date: "2026-12-25T09:25:00Z",
+    title: "Free trial",
+    items: [
+      { type: "new", text: "Try any group plan free for three days, once." }
+    ]
+  },
+  {
     version: "5.0.0",
     date: "2026-12-25T09:16:00Z",
     title: "Group plans",

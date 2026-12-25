@@ -113,7 +113,7 @@ Run `20261225000000_time_goal_achievements.sql` for the goal achievements (4.7.0
 
 ## Subscriptions (5.0, in progress)
 
-Groups need a plan (`plans` table) to invite friends and use synced playback. Video links will be served from `episode_sources` to subscribers only. For the database tests run `supabase/tests/subscriptions_test.py` on a fresh database; before the older tests also load `supabase/tests/grant_access.sql`.
+Groups need a plan (`plans` table) to invite friends and use synced playback. Video links will be served from `episode_sources` to subscribers only. The group owner can start one three-day trial after verifying an e-mail address. For the database tests run `supabase/tests/subscriptions_test.py` on a fresh database; before the older tests also load `supabase/tests/grant_access.sql`.
 
 ## Versioning
 

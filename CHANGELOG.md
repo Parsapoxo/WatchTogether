@@ -8,6 +8,14 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [5.1.0] - unreleased (branch `feature/subscriptions`)
+
+### Added
+- Three-day trial (database only): once per user, verified e-mail and group. Existing groups get no extra free period.
+
+### Database
+- `supabase/migrations/20261227000100_trials.sql` (with the 5.0.0 one; not on production yet).
+
 ## [5.0.0] - unreleased (branch `feature/subscriptions`)
 
 ### Breaking
