@@ -8,6 +8,11 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [4.12.2]
+
+### Fixed
+- Works on hosts that serve `page.html` as `/page` (Cloudflare Pages): the offline cache no longer stores redirected responses, and signing in returns to the page you came from.
+
 ## [4.12.1]
 
 ### Fixed

@@ -86,6 +86,13 @@ Everything the site can play is described in `videos.js`, and the comment at the
 - **A course:** add `{ id, title, logo, sections: [...] }` to `COURSES` and put its logo image in the `assets` folder (e.g. `assets/python.webp`). Without a logo, the course shows its first letter. For a course whose lessons aren't ready yet, add `comingSoon: true` and leave `sections: []`: it appears with a "Coming soon" tag and can't be opened until you remove that line and fill in its sections.
 - **A course source (optional):** add `source: { name: "Codeyad", url: "https://codeyad.com/" }` to a course. The course page then shows a small "Source: Codeyad" chip under the title, and the name opens the website in a new tab. Leave it out and nothing is shown.
 
+## Hosting on Cloudflare Pages
+Connect the repo as a Pages project (production branch `main`, no framework) with:
+- Build command: `mkdir -p dist && cp *.html *.js *.css manifest.webmanifest dist/ && cp -r assets dist/`
+- Output directory: `dist`
+
+Only the site files are published. Cloudflare serves `room.html` as `/room`; the site handles both.
+
 ## Step 5: Upload to GitHub and turn on GitHub Pages
 
 1. Create a new repository and push all the files in this folder (`index.html`, `room.html`, `auth.html`, `group.html`, `group.js`, `group.css`, `image-editor.js`, `image-editor.css`, `style.css`, `common.js`, `videos.js`, `releases.js`, `whatsnew.js`, `supabase-config.js`, `sw.js`, `manifest.webmanifest`, and the `assets` folder with the course logos and app icons).

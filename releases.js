@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "4.12.2",
+    date: "2026-12-25T14:06:00Z",
+    title: "Ready for a new home",
+    items: [
+      { type: "fixed", text: "Signing in and offline opening now work on the new hosting too." }
+    ]
+  },
+  {
     version: "4.12.1",
     date: "2026-12-24T13:41:00Z",
     title: "No more empty dashboard",

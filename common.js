@@ -1,6 +1,6 @@
 // Helpers shared between the landing page and the room page
 
-const APP_VERSION = "4.12.1";
+const APP_VERSION = "4.12.2";
 const MAX_MEMBERS = 4; // group size; the database enforces the same number
 
 let _sbClient = null;
@@ -189,7 +189,9 @@ async function groupJoin(code) { await groupRpc("join_group", { p_code: code });
 async function groupLeave() { await groupRpc("leave_group"); return refreshMyGroup(); }
 
 function redirectToAuth() {
-  const here = location.pathname.split("/").pop() + location.search;
+  // some hosts (Cloudflare Pages) serve room.html as /room, so put the extension back
+  const name = location.pathname.split("/").pop();
+  const here = (name && !name.includes(".") ? name + ".html" : name) + location.search;
   location.replace("auth.html?next=" + encodeURIComponent(here));
 }
 
