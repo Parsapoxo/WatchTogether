@@ -8,6 +8,14 @@ This project follows **Semantic Versioning**: version numbers look like `MAJOR.M
 
 The current version number lives in `common.js` (the `APP_VERSION` variable) and is shown in the corner of the site, next to the "Course Together" name.
 
+## [5.2.0] - unreleased (branch `feature/subscriptions`)
+
+### Added
+- E-mail verification (server side): `send-code` Edge Function sends a 6-digit code through Gmail SMTP. Gmail dot and +tag spellings count as one address for the trial.
+
+### Database
+- `supabase/migrations/20261226500000_email_verification.sql` (already applied to production; adds two tables only).
+
 ## [5.1.0] - unreleased (branch `feature/subscriptions`)
 
 ### Added

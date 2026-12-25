@@ -24,6 +24,14 @@
 
 const RELEASES = [
   {
+    version: "5.2.0",
+    date: "2026-12-25T09:49:00Z",
+    title: "E-mail verification",
+    items: [
+      { type: "new", text: "Verify your e-mail with a short code before starting a free trial." }
+    ]
+  },
+  {
     version: "5.1.0",
     date: "2026-12-25T09:25:00Z",
     title: "Free trial",

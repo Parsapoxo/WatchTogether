@@ -1,11 +1,4 @@
 -- Course Together 5.1.0: one three-day trial per user, per e-mail and per group.
--- user_contacts is written only by the server (the e-mail verification function).
-create table public.user_contacts (
-  user_id     uuid primary key references auth.users (id) on delete cascade,
-  email       text not null check (email = lower(btrim(email))),
-  verified_at timestamptz
-);
-
 -- No foreign keys on purpose: trial history must survive deleted accounts and groups.
 create table public.trial_groups (
   group_id   uuid primary key,
@@ -20,6 +13,12 @@ create table public.trial_users (
   used_at  timestamptz not null default now()
 );
 
+create function public._email_key(p text) returns text
+language sql immutable set search_path = '' as $$
+  select case when split_part(p, '@', 2) in ('gmail.com', 'googlemail.com')
+    then replace(split_part(split_part(p, '@', 1), '+', 1), '.', '') || '@gmail.com' else p end;
+$$;
+
 create function public.start_trial(p_plan text) returns timestamptz
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -32,7 +31,7 @@ begin
   if not found then raise exception 'not_owner'; end if;
   select * into v_plan from public.plans where id = p_plan and enabled;
   if not found then raise exception 'invalid_plan'; end if;
-  select email into v_email from public.user_contacts where user_id = v_uid and verified_at is not null;
+  select public._email_key(email) into v_email from public.user_contacts where user_id = v_uid and verified_at is not null;
   if v_email is null then raise exception 'email_not_verified'; end if;
   if (select count(*) from public.group_members where group_id = v_group) > v_plan.capacity then
     raise exception 'plan_too_small';
@@ -51,7 +50,7 @@ begin
   end;
   -- everyone who benefits has used their trial
   insert into public.trial_users (user_id, email, group_id)
-    select m.user_id, c.email, v_group from public.group_members m
+    select m.user_id, public._email_key(c.email), v_group from public.group_members m
     left join public.user_contacts c on c.user_id = m.user_id and c.verified_at is not null
     where m.group_id = v_group and m.user_id <> v_uid
     on conflict do nothing;
@@ -67,7 +66,7 @@ begin
   if exists (select 1 from public.subscriptions where group_id = new.group_id and kind = 'trial'
              and now() >= starts_at and now() < ends_at) then
     insert into public.trial_users (user_id, email, group_id)
-    values (new.user_id, (select email from public.user_contacts
+    values (new.user_id, (select public._email_key(email) from public.user_contacts
                           where user_id = new.user_id and verified_at is not null), new.group_id)
     on conflict do nothing;
   end if;
@@ -76,11 +75,8 @@ end; $$;
 create trigger group_members_trial after insert on public.group_members
   for each row execute function public._trial_on_join();
 
-revoke all on public.user_contacts, public.trial_groups, public.trial_users from anon, authenticated;
-grant select on public.user_contacts to authenticated;
-alter table public.user_contacts enable row level security;
+revoke all on public.trial_groups, public.trial_users from anon, authenticated;
 alter table public.trial_groups enable row level security;
 alter table public.trial_users enable row level security;
-create policy "own contact" on public.user_contacts for select to authenticated using (user_id = auth.uid());
-revoke execute on function public.start_trial(text), public._trial_on_join() from public, anon, authenticated;
+revoke execute on function public._email_key(text), public.start_trial(text), public._trial_on_join() from public, anon, authenticated;
 grant execute on function public.start_trial(text) to authenticated;
